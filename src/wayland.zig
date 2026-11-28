@@ -4,7 +4,7 @@ const std = @import("std");
 pub const wire = @import("wayland_wire.zig");
 
 comptime {
-  std.debug.assert(@intFromEnum(Interface.wl_display) == wire.DISPLAY_INTERFACE);
+  std.debug.assert(@backingInt(Interface.wl_display) == wire.DISPLAY_INTERFACE);
 }
 
 // Layouts defined only in the text of protocol descriptions.
@@ -34,11 +34,11 @@ pub fn device_number(major: u32, minor: u32) DeviceNumber {
 }
 
 fn object_new(conn: *wire.Connection, comptime T: type) wire.Error!T.Id {
-  return @enumFromInt(try conn.object_new(@intFromEnum(T.INTERFACE)));
+  return @fromBackingInt(try conn.object_new(@backingInt(T.INTERFACE)));
 }
 
 fn object_new_server(conn: *wire.Connection, id: u32, comptime T: type) wire.Error!T.Id {
-  return @enumFromInt(try conn.object_new_server(id, @intFromEnum(T.INTERFACE)));
+  return @fromBackingInt(try conn.object_new_server(id, @backingInt(T.INTERFACE)));
 }
 
 pub const Interface = enum(u8) {
@@ -96,10 +96,10 @@ pub const Interface = enum(u8) {
 
 /// core global object
 pub const wl_display = struct {
-  pub const NAME = "wl_display";
-  pub const VERSION = 1;
+  pub const NAME                 = "wl_display";
+  pub const VERSION              = 1;
   pub const INTERFACE: Interface = .wl_display;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Error = enum(u32) {
     /// server couldn't find object
@@ -115,20 +115,20 @@ pub const wl_display = struct {
 
   /// asynchronous roundtrip
   pub fn sync(conn: *wire.Connection, self: Id) wire.Error!wl_callback.Id {
-    const callback      = try object_new(conn, wl_callback);
+    const callback = try object_new(conn, wl_callback);
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
-    conn.put_uint(@intFromEnum(callback));
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
+    conn.put_uint(@backingInt(callback));
     conn.message_end(message_start);
     return callback;
   }
 
   /// get global registry object
   pub fn get_registry(conn: *wire.Connection, self: Id) wire.Error!wl_registry.Id {
-    const registry      = try object_new(conn, wl_registry);
+    const registry = try object_new(conn, wl_registry);
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
-    conn.put_uint(@intFromEnum(registry));
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
+    conn.put_uint(@backingInt(registry));
     conn.message_end(message_start);
     return registry;
   }
@@ -161,8 +161,8 @@ pub const wl_display = struct {
     switch (opcode) {
       0 => return .{ .@"error" = .{
         .object_id = try reader.uint(),
-        .code      = try reader.uint(),
-        .message   = try reader.string(),
+        .code = try reader.uint(),
+        .message = try reader.string(),
       } },
       1 => return .{ .delete_id = .{
         .id = try reader.uint(),
@@ -174,26 +174,26 @@ pub const wl_display = struct {
 
 /// global registry object
 pub const wl_registry = struct {
-  pub const NAME = "wl_registry";
-  pub const VERSION = 1;
+  pub const NAME                 = "wl_registry";
+  pub const VERSION              = 1;
   pub const INTERFACE: Interface = .wl_registry;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   /// bind an object to the display
   pub fn bind(conn: *wire.Connection, self: Id, name: u32, comptime T: type, version: u32) wire.Error!T.Id {
-    const id            = try object_new(conn, T);
+    const id = try object_new(conn, T);
     const message_size  = 20 + wire.string_size(T.NAME);
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.put_uint(name);
     conn.put_string(T.NAME);
     conn.put_uint(version);
-    conn.put_uint(@intFromEnum(id));
+    conn.put_uint(@backingInt(id));
     conn.message_end(message_start);
     return id;
   }
 
   pub const EventOpcode = enum(u16) {
-    global        = 0,
+    global = 0,
     global_remove = 1,
   };
 
@@ -219,9 +219,9 @@ pub const wl_registry = struct {
     var reader: wire.Reader = .{ .payload = payload };
     switch (opcode) {
       0 => return .{ .global = .{
-        .name      = try reader.uint(),
+        .name = try reader.uint(),
         .interface = try reader.string(),
-        .version   = try reader.uint(),
+        .version = try reader.uint(),
       } },
       1 => return .{ .global_remove = .{
         .name = try reader.uint(),
@@ -233,10 +233,10 @@ pub const wl_registry = struct {
 
 /// callback object
 pub const wl_callback = struct {
-  pub const NAME = "wl_callback";
-  pub const VERSION = 1;
+  pub const NAME                 = "wl_callback";
+  pub const VERSION              = 1;
   pub const INTERFACE: Interface = .wl_callback;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const EventOpcode = enum(u16) {
     done = 0,
@@ -265,27 +265,27 @@ pub const wl_callback = struct {
 
 /// the compositor singleton
 pub const wl_compositor = struct {
-  pub const NAME = "wl_compositor";
-  pub const VERSION = 7;
+  pub const NAME                 = "wl_compositor";
+  pub const VERSION              = 7;
   pub const INTERFACE: Interface = .wl_compositor;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   /// create new surface
   pub fn create_surface(conn: *wire.Connection, self: Id) wire.Error!wl_surface.Id {
-    const id            = try object_new(conn, wl_surface);
+    const id = try object_new(conn, wl_surface);
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
-    conn.put_uint(@intFromEnum(id));
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
+    conn.put_uint(@backingInt(id));
     conn.message_end(message_start);
     return id;
   }
 
   /// create new region
   pub fn create_region(conn: *wire.Connection, self: Id) wire.Error!wl_region.Id {
-    const id            = try object_new(conn, wl_region);
+    const id = try object_new(conn, wl_region);
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
-    conn.put_uint(@intFromEnum(id));
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
+    conn.put_uint(@backingInt(id));
     conn.message_end(message_start);
     return id;
   }
@@ -293,18 +293,18 @@ pub const wl_compositor = struct {
   /// destroy wl_compositor
   pub fn release(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 2, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 2, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 };
 
 /// a shared memory pool
 pub const wl_shm_pool = struct {
-  pub const NAME = "wl_shm_pool";
-  pub const VERSION = 3;
+  pub const NAME                 = "wl_shm_pool";
+  pub const VERSION              = 3;
   pub const INTERFACE: Interface = .wl_shm_pool;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Error = enum(u32) {
     /// buffer format is not known
@@ -324,15 +324,15 @@ pub const wl_shm_pool = struct {
     stride: i32,
     format: wl_shm.Format,
   ) wire.Error!wl_buffer.Id {
-    const id            = try object_new(conn, wl_buffer);
+    const id = try object_new(conn, wl_buffer);
     const message_size  = 32;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
-    conn.put_uint(@intFromEnum(id));
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
+    conn.put_uint(@backingInt(id));
     conn.put_uint(@bitCast(offset));
     conn.put_uint(@bitCast(width));
     conn.put_uint(@bitCast(height));
     conn.put_uint(@bitCast(stride));
-    conn.put_uint(@intFromEnum(format));
+    conn.put_uint(@backingInt(format));
     conn.message_end(message_start);
     return id;
   }
@@ -340,15 +340,15 @@ pub const wl_shm_pool = struct {
   /// destroy the pool
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   /// change the size of the pool mapping
   pub fn resize(conn: *wire.Connection, self: Id, size: i32) wire.Error!void {
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 2, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 2, message_size, 0);
     conn.put_uint(@bitCast(size));
     conn.message_end(message_start);
   }
@@ -356,10 +356,10 @@ pub const wl_shm_pool = struct {
 
 /// shared memory support
 pub const wl_shm = struct {
-  pub const NAME = "wl_shm";
-  pub const VERSION = 3;
+  pub const NAME                 = "wl_shm";
+  pub const VERSION              = 3;
   pub const INTERFACE: Interface = .wl_shm;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Error = enum(u32) {
     /// buffer format is not known
@@ -539,17 +539,17 @@ pub const wl_shm = struct {
     /// [63:0] A3:A2:Y3:Cr0:Y2:A1:A0:Y1:Cb0:Y0 1:1:10:10:10:1:1:10:10:10 little endian
     y0l2 = 843853913,
     /// [63:0] X3:X2:Y3:Cr0:Y2:X1:X0:Y1:Cb0:Y0 1:1:10:10:10:1:1:10:10:10 little endian
-    x0l2         = 843853912,
-    yuv420_8bit  = 942691673,
+    x0l2 = 843853912,
+    yuv420_8bit = 942691673,
     yuv420_10bit = 808539481,
-    xrgb8888_a8  = 943805016,
-    xbgr8888_a8  = 943800920,
-    rgbx8888_a8  = 943806546,
-    bgrx8888_a8  = 943806530,
-    rgb888_a8    = 943798354,
-    bgr888_a8    = 943798338,
-    rgb565_a8    = 943797586,
-    bgr565_a8    = 943797570,
+    xrgb8888_a8 = 943805016,
+    xbgr8888_a8 = 943800920,
+    rgbx8888_a8 = 943806546,
+    bgrx8888_a8 = 943806530,
+    rgb888_a8 = 943798354,
+    bgr888_a8 = 943798338,
+    rgb565_a8 = 943797586,
+    bgr565_a8 = 943797570,
     /// non-subsampled Cr:Cb plane
     nv24 = 875714126,
     /// non-subsampled Cb:Cr plane
@@ -665,10 +665,10 @@ pub const wl_shm = struct {
     fd: std.os.linux.fd_t,
     size: i32,
   ) wire.Error!wl_shm_pool.Id {
-    const id            = try object_new(conn, wl_shm_pool);
+    const id = try object_new(conn, wl_shm_pool);
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 1);
-    conn.put_uint(@intFromEnum(id));
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 1);
+    conn.put_uint(@backingInt(id));
     conn.put_fd(fd);
     conn.put_uint(@bitCast(size));
     conn.message_end(message_start);
@@ -678,9 +678,9 @@ pub const wl_shm = struct {
   /// release the shm object
   pub fn release(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   pub const EventOpcode = enum(u16) {
@@ -701,7 +701,7 @@ pub const wl_shm = struct {
     var reader: wire.Reader = .{ .payload = payload };
     switch (opcode) {
       0 => return .{ .format = .{
-        .format = @enumFromInt(try reader.uint()),
+        .format = @fromBackingInt(try reader.uint()),
       } },
       else => return error.InvalidMessage,
     }
@@ -710,17 +710,17 @@ pub const wl_shm = struct {
 
 /// content for a wl_surface
 pub const wl_buffer = struct {
-  pub const NAME = "wl_buffer";
-  pub const VERSION = 1;
+  pub const NAME                 = "wl_buffer";
+  pub const VERSION              = 1;
   pub const INTERFACE: Interface = .wl_buffer;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   /// destroy a buffer
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   pub const EventOpcode = enum(u16) {
@@ -731,14 +731,16 @@ pub const wl_buffer = struct {
     release: Event.Release,
 
     /// compositor releases buffer
-    pub const Release = struct {};
+    pub const Release = struct {
+    };
   };
 
   pub fn event_decode(conn: *wire.Connection, opcode: u16, payload: []const u32) wire.Error!Event {
     _ = conn;
     _ = payload;
     switch (opcode) {
-      0    => return .{ .release = .{} },
+      0 => return .{ .release = .{
+      } },
       else => return error.InvalidMessage,
     }
   }
@@ -746,10 +748,10 @@ pub const wl_buffer = struct {
 
 /// offer to transfer data
 pub const wl_data_offer = struct {
-  pub const NAME = "wl_data_offer";
-  pub const VERSION = 4;
+  pub const NAME                 = "wl_data_offer";
+  pub const VERSION              = 4;
   pub const INTERFACE: Interface = .wl_data_offer;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Error = enum(u32) {
     /// finish request was called untimely
@@ -766,7 +768,7 @@ pub const wl_data_offer = struct {
   /// accept one of the offered mime types
   pub fn accept(conn: *wire.Connection, self: Id, serial: u32, mime_type: ?[]const u8) wire.Error!void {
     const message_size  = 12 + wire.string_size(mime_type);
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.put_uint(serial);
     conn.put_string(mime_type);
     conn.message_end(message_start);
@@ -780,7 +782,7 @@ pub const wl_data_offer = struct {
     fd: std.os.linux.fd_t,
   ) wire.Error!void {
     const message_size  = 8 + wire.string_size(mime_type);
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 1);
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 1);
     conn.put_string(mime_type);
     conn.put_fd(fd);
     conn.message_end(message_start);
@@ -789,15 +791,15 @@ pub const wl_data_offer = struct {
   /// destroy data offer
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 2, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 2, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   /// the offer will no longer be used
   pub fn finish(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 3, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 3, message_size, 0);
     conn.message_end(message_start);
   }
 
@@ -809,16 +811,16 @@ pub const wl_data_offer = struct {
     preferred_action: wl_data_device_manager.DndAction,
   ) wire.Error!void {
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 4, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 4, message_size, 0);
     conn.put_uint(@bitCast(dnd_actions));
     conn.put_uint(@bitCast(preferred_action));
     conn.message_end(message_start);
   }
 
   pub const EventOpcode = enum(u16) {
-    offer          = 0,
+    offer = 0,
     source_actions = 1,
-    action         = 2,
+    action = 2,
   };
 
   pub const Event = union(EventOpcode) {
@@ -862,10 +864,10 @@ pub const wl_data_offer = struct {
 
 /// offer to transfer data
 pub const wl_data_source = struct {
-  pub const NAME = "wl_data_source";
-  pub const VERSION = 4;
+  pub const NAME                 = "wl_data_source";
+  pub const VERSION              = 4;
   pub const INTERFACE: Interface = .wl_data_source;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Error = enum(u32) {
     /// action mask contains invalid values
@@ -878,7 +880,7 @@ pub const wl_data_source = struct {
   /// add an offered mime type
   pub fn offer(conn: *wire.Connection, self: Id, mime_type: []const u8) wire.Error!void {
     const message_size  = 8 + wire.string_size(mime_type);
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.put_string(mime_type);
     conn.message_end(message_start);
   }
@@ -886,9 +888,9 @@ pub const wl_data_source = struct {
   /// destroy the data source
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   /// set the available drag-and-drop actions
@@ -898,18 +900,18 @@ pub const wl_data_source = struct {
     dnd_actions: wl_data_device_manager.DndAction,
   ) wire.Error!void {
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 2, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 2, message_size, 0);
     conn.put_uint(@bitCast(dnd_actions));
     conn.message_end(message_start);
   }
 
   pub const EventOpcode = enum(u16) {
-    target             = 0,
-    send               = 1,
-    cancelled          = 2,
+    target = 0,
+    send = 1,
+    cancelled = 2,
     dnd_drop_performed = 3,
-    dnd_finished       = 4,
-    action             = 5,
+    dnd_finished = 4,
+    action = 5,
   };
 
   pub const Event = union(EventOpcode) {
@@ -932,13 +934,16 @@ pub const wl_data_source = struct {
     };
 
     /// selection was cancelled
-    pub const Cancelled = struct {};
+    pub const Cancelled = struct {
+    };
 
     /// the drag-and-drop operation physically finished
-    pub const DndDropPerformed = struct {};
+    pub const DndDropPerformed = struct {
+    };
 
     /// the drag-and-drop operation concluded
-    pub const DndFinished = struct {};
+    pub const DndFinished = struct {
+    };
 
     /// notify the selected action
     pub const Action = struct {
@@ -954,11 +959,14 @@ pub const wl_data_source = struct {
       } },
       1 => return .{ .send = .{
         .mime_type = try reader.string(),
-        .fd        = try conn.fd_take(),
+        .fd = try conn.fd_take(),
       } },
-      2 => return .{ .cancelled = .{} },
-      3 => return .{ .dnd_drop_performed = .{} },
-      4 => return .{ .dnd_finished = .{} },
+      2 => return .{ .cancelled = .{
+      } },
+      3 => return .{ .dnd_drop_performed = .{
+      } },
+      4 => return .{ .dnd_finished = .{
+      } },
       5 => return .{ .action = .{
         .dnd_action = @bitCast(try reader.uint()),
       } },
@@ -969,10 +977,10 @@ pub const wl_data_source = struct {
 
 /// data transfer device
 pub const wl_data_device = struct {
-  pub const NAME = "wl_data_device";
-  pub const VERSION = 4;
+  pub const NAME                 = "wl_data_device";
+  pub const VERSION              = 4;
   pub const INTERFACE: Interface = .wl_data_device;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Error = enum(u32) {
     /// given wl_surface has another role
@@ -992,10 +1000,10 @@ pub const wl_data_device = struct {
     serial: u32,
   ) wire.Error!void {
     const message_size  = 24;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
-    conn.put_uint(@intFromEnum(source));
-    conn.put_uint(@intFromEnum(origin));
-    conn.put_uint(@intFromEnum(icon));
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
+    conn.put_uint(@backingInt(source));
+    conn.put_uint(@backingInt(origin));
+    conn.put_uint(@backingInt(icon));
     conn.put_uint(serial);
     conn.message_end(message_start);
   }
@@ -1008,8 +1016,8 @@ pub const wl_data_device = struct {
     serial: u32,
   ) wire.Error!void {
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
-    conn.put_uint(@intFromEnum(source));
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
+    conn.put_uint(@backingInt(source));
     conn.put_uint(serial);
     conn.message_end(message_start);
   }
@@ -1017,18 +1025,18 @@ pub const wl_data_device = struct {
   /// destroy data device
   pub fn release(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 2, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 2, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   pub const EventOpcode = enum(u16) {
     data_offer = 0,
-    enter      = 1,
-    leave      = 2,
-    motion     = 3,
-    drop       = 4,
-    selection  = 5,
+    enter = 1,
+    leave = 2,
+    motion = 3,
+    drop = 4,
+    selection = 5,
   };
 
   pub const Event = union(EventOpcode) {
@@ -1054,7 +1062,8 @@ pub const wl_data_device = struct {
     };
 
     /// end drag-and-drop session
-    pub const Leave = struct {};
+    pub const Leave = struct {
+    };
 
     /// drag-and-drop session motion
     pub const Motion = struct {
@@ -1064,7 +1073,8 @@ pub const wl_data_device = struct {
     };
 
     /// end drag-and-drop session successfully
-    pub const Drop = struct {};
+    pub const Drop = struct {
+    };
 
     /// advertise new selection
     pub const Selection = struct {
@@ -1079,21 +1089,23 @@ pub const wl_data_device = struct {
         .id = try object_new_server(conn, try reader.uint(), wl_data_offer),
       } },
       1 => return .{ .enter = .{
-        .serial  = try reader.uint(),
-        .surface = @enumFromInt(try reader.uint()),
-        .x       = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
-        .y       = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
-        .id      = @enumFromInt(try reader.uint()),
+        .serial = try reader.uint(),
+        .surface = @fromBackingInt(try reader.uint()),
+        .x = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
+        .y = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
+        .id = @fromBackingInt(try reader.uint()),
       } },
-      2 => return .{ .leave = .{} },
+      2 => return .{ .leave = .{
+      } },
       3 => return .{ .motion = .{
         .time = try reader.uint(),
-        .x    = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
-        .y    = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
+        .x = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
+        .y = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
       } },
-      4 => return .{ .drop = .{} },
+      4 => return .{ .drop = .{
+      } },
       5 => return .{ .selection = .{
-        .id = @enumFromInt(try reader.uint()),
+        .id = @fromBackingInt(try reader.uint()),
       } },
       else => return error.InvalidMessage,
     }
@@ -1102,10 +1114,10 @@ pub const wl_data_device = struct {
 
 /// data transfer interface
 pub const wl_data_device_manager = struct {
-  pub const NAME = "wl_data_device_manager";
-  pub const VERSION = 4;
+  pub const NAME                 = "wl_data_device_manager";
+  pub const VERSION              = 4;
   pub const INTERFACE: Interface = .wl_data_device_manager;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const DndAction = packed struct(u32) {
     /// copy action
@@ -1121,21 +1133,21 @@ pub const wl_data_device_manager = struct {
 
   /// create a new data source
   pub fn create_data_source(conn: *wire.Connection, self: Id) wire.Error!wl_data_source.Id {
-    const id            = try object_new(conn, wl_data_source);
+    const id = try object_new(conn, wl_data_source);
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
-    conn.put_uint(@intFromEnum(id));
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
+    conn.put_uint(@backingInt(id));
     conn.message_end(message_start);
     return id;
   }
 
   /// create a new data device
   pub fn get_data_device(conn: *wire.Connection, self: Id, seat: wl_seat.Id) wire.Error!wl_data_device.Id {
-    const id            = try object_new(conn, wl_data_device);
+    const id = try object_new(conn, wl_data_device);
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
-    conn.put_uint(@intFromEnum(id));
-    conn.put_uint(@intFromEnum(seat));
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
+    conn.put_uint(@backingInt(id));
+    conn.put_uint(@backingInt(seat));
     conn.message_end(message_start);
     return id;
   }
@@ -1143,18 +1155,18 @@ pub const wl_data_device_manager = struct {
   /// destroy wl_data_device_manager
   pub fn release(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 2, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 2, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 };
 
 /// create desktop-style surfaces
 pub const wl_shell = struct {
-  pub const NAME = "wl_shell";
-  pub const VERSION = 1;
+  pub const NAME                 = "wl_shell";
+  pub const VERSION              = 1;
   pub const INTERFACE: Interface = .wl_shell;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Error = enum(u32) {
     /// given wl_surface has another role
@@ -1168,11 +1180,11 @@ pub const wl_shell = struct {
     self: Id,
     surface: wl_surface.Id,
   ) wire.Error!wl_shell_surface.Id {
-    const id            = try object_new(conn, wl_shell_surface);
+    const id = try object_new(conn, wl_shell_surface);
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
-    conn.put_uint(@intFromEnum(id));
-    conn.put_uint(@intFromEnum(surface));
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
+    conn.put_uint(@backingInt(id));
+    conn.put_uint(@backingInt(surface));
     conn.message_end(message_start);
     return id;
   }
@@ -1180,10 +1192,10 @@ pub const wl_shell = struct {
 
 /// desktop-style metadata interface
 pub const wl_shell_surface = struct {
-  pub const NAME = "wl_shell_surface";
-  pub const VERSION = 1;
+  pub const NAME                 = "wl_shell_surface";
+  pub const VERSION              = 1;
   pub const INTERFACE: Interface = .wl_shell_surface;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Resize = packed struct(u32) {
     /// top edge
@@ -1229,7 +1241,7 @@ pub const wl_shell_surface = struct {
   /// respond to a ping event
   pub fn pong(conn: *wire.Connection, self: Id, serial: u32) wire.Error!void {
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.put_uint(serial);
     conn.message_end(message_start);
   }
@@ -1237,8 +1249,8 @@ pub const wl_shell_surface = struct {
   /// start an interactive move
   pub fn move(conn: *wire.Connection, self: Id, seat: wl_seat.Id, serial: u32) wire.Error!void {
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
-    conn.put_uint(@intFromEnum(seat));
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
+    conn.put_uint(@backingInt(seat));
     conn.put_uint(serial);
     conn.message_end(message_start);
   }
@@ -1252,8 +1264,8 @@ pub const wl_shell_surface = struct {
     edges: wl_shell_surface.Resize,
   ) wire.Error!void {
     const message_size  = 20;
-    const message_start = try conn.message_begin(@intFromEnum(self), 2, message_size, 0);
-    conn.put_uint(@intFromEnum(seat));
+    const message_start = try conn.message_begin(@backingInt(self), 2, message_size, 0);
+    conn.put_uint(@backingInt(seat));
     conn.put_uint(serial);
     conn.put_uint(@bitCast(edges));
     conn.message_end(message_start);
@@ -1262,7 +1274,7 @@ pub const wl_shell_surface = struct {
   /// make the surface a toplevel surface
   pub fn set_toplevel(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 3, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 3, message_size, 0);
     conn.message_end(message_start);
   }
 
@@ -1276,8 +1288,8 @@ pub const wl_shell_surface = struct {
     flags: wl_shell_surface.Transient,
   ) wire.Error!void {
     const message_size  = 24;
-    const message_start = try conn.message_begin(@intFromEnum(self), 4, message_size, 0);
-    conn.put_uint(@intFromEnum(parent));
+    const message_start = try conn.message_begin(@backingInt(self), 4, message_size, 0);
+    conn.put_uint(@backingInt(parent));
     conn.put_uint(@bitCast(x));
     conn.put_uint(@bitCast(y));
     conn.put_uint(@bitCast(flags));
@@ -1293,10 +1305,10 @@ pub const wl_shell_surface = struct {
     output: wl_output.Id,
   ) wire.Error!void {
     const message_size  = 20;
-    const message_start = try conn.message_begin(@intFromEnum(self), 5, message_size, 0);
-    conn.put_uint(@intFromEnum(method));
+    const message_start = try conn.message_begin(@backingInt(self), 5, message_size, 0);
+    conn.put_uint(@backingInt(method));
     conn.put_uint(framerate);
-    conn.put_uint(@intFromEnum(output));
+    conn.put_uint(@backingInt(output));
     conn.message_end(message_start);
   }
 
@@ -1312,10 +1324,10 @@ pub const wl_shell_surface = struct {
     flags: wl_shell_surface.Transient,
   ) wire.Error!void {
     const message_size  = 32;
-    const message_start = try conn.message_begin(@intFromEnum(self), 6, message_size, 0);
-    conn.put_uint(@intFromEnum(seat));
+    const message_start = try conn.message_begin(@backingInt(self), 6, message_size, 0);
+    conn.put_uint(@backingInt(seat));
     conn.put_uint(serial);
-    conn.put_uint(@intFromEnum(parent));
+    conn.put_uint(@backingInt(parent));
     conn.put_uint(@bitCast(x));
     conn.put_uint(@bitCast(y));
     conn.put_uint(@bitCast(flags));
@@ -1325,15 +1337,15 @@ pub const wl_shell_surface = struct {
   /// make the surface a maximized surface
   pub fn set_maximized(conn: *wire.Connection, self: Id, output: wl_output.Id) wire.Error!void {
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 7, message_size, 0);
-    conn.put_uint(@intFromEnum(output));
+    const message_start = try conn.message_begin(@backingInt(self), 7, message_size, 0);
+    conn.put_uint(@backingInt(output));
     conn.message_end(message_start);
   }
 
   /// set surface title
   pub fn set_title(conn: *wire.Connection, self: Id, title: []const u8) wire.Error!void {
     const message_size  = 8 + wire.string_size(title);
-    const message_start = try conn.message_begin(@intFromEnum(self), 8, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 8, message_size, 0);
     conn.put_string(title);
     conn.message_end(message_start);
   }
@@ -1341,14 +1353,14 @@ pub const wl_shell_surface = struct {
   /// set surface class
   pub fn set_class(conn: *wire.Connection, self: Id, class_: []const u8) wire.Error!void {
     const message_size  = 8 + wire.string_size(class_);
-    const message_start = try conn.message_begin(@intFromEnum(self), 9, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 9, message_size, 0);
     conn.put_string(class_);
     conn.message_end(message_start);
   }
 
   pub const EventOpcode = enum(u16) {
-    ping       = 0,
-    configure  = 1,
+    ping = 0,
+    configure = 1,
     popup_done = 2,
   };
 
@@ -1370,7 +1382,8 @@ pub const wl_shell_surface = struct {
     };
 
     /// popup interaction is done
-    pub const PopupDone = struct {};
+    pub const PopupDone = struct {
+    };
   };
 
   pub fn event_decode(conn: *wire.Connection, opcode: u16, payload: []const u32) wire.Error!Event {
@@ -1381,11 +1394,12 @@ pub const wl_shell_surface = struct {
         .serial = try reader.uint(),
       } },
       1 => return .{ .configure = .{
-        .edges  = @bitCast(try reader.uint()),
-        .width  = @bitCast(try reader.uint()),
+        .edges = @bitCast(try reader.uint()),
+        .width = @bitCast(try reader.uint()),
         .height = @bitCast(try reader.uint()),
       } },
-      2 => return .{ .popup_done = .{} },
+      2 => return .{ .popup_done = .{
+      } },
       else => return error.InvalidMessage,
     }
   }
@@ -1393,10 +1407,10 @@ pub const wl_shell_surface = struct {
 
 /// an onscreen surface
 pub const wl_surface = struct {
-  pub const NAME = "wl_surface";
-  pub const VERSION = 7;
+  pub const NAME                 = "wl_surface";
+  pub const VERSION              = 7;
   pub const INTERFACE: Interface = .wl_surface;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Error = enum(u32) {
     /// buffer scale value is invalid
@@ -1417,16 +1431,16 @@ pub const wl_surface = struct {
   /// delete surface
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   /// set the surface contents
   pub fn attach(conn: *wire.Connection, self: Id, buffer: wl_buffer.Id, x: i32, y: i32) wire.Error!void {
     const message_size  = 20;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
-    conn.put_uint(@intFromEnum(buffer));
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
+    conn.put_uint(@backingInt(buffer));
     conn.put_uint(@bitCast(x));
     conn.put_uint(@bitCast(y));
     conn.message_end(message_start);
@@ -1435,7 +1449,7 @@ pub const wl_surface = struct {
   /// mark part of the surface damaged
   pub fn damage(conn: *wire.Connection, self: Id, x: i32, y: i32, width: i32, height: i32) wire.Error!void {
     const message_size  = 24;
-    const message_start = try conn.message_begin(@intFromEnum(self), 2, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 2, message_size, 0);
     conn.put_uint(@bitCast(x));
     conn.put_uint(@bitCast(y));
     conn.put_uint(@bitCast(width));
@@ -1445,10 +1459,10 @@ pub const wl_surface = struct {
 
   /// request a frame throttling hint
   pub fn frame(conn: *wire.Connection, self: Id) wire.Error!wl_callback.Id {
-    const callback      = try object_new(conn, wl_callback);
+    const callback = try object_new(conn, wl_callback);
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 3, message_size, 0);
-    conn.put_uint(@intFromEnum(callback));
+    const message_start = try conn.message_begin(@backingInt(self), 3, message_size, 0);
+    conn.put_uint(@backingInt(callback));
     conn.message_end(message_start);
     return callback;
   }
@@ -1456,23 +1470,23 @@ pub const wl_surface = struct {
   /// set opaque region
   pub fn set_opaque_region(conn: *wire.Connection, self: Id, region: wl_region.Id) wire.Error!void {
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 4, message_size, 0);
-    conn.put_uint(@intFromEnum(region));
+    const message_start = try conn.message_begin(@backingInt(self), 4, message_size, 0);
+    conn.put_uint(@backingInt(region));
     conn.message_end(message_start);
   }
 
   /// set input region
   pub fn set_input_region(conn: *wire.Connection, self: Id, region: wl_region.Id) wire.Error!void {
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 5, message_size, 0);
-    conn.put_uint(@intFromEnum(region));
+    const message_start = try conn.message_begin(@backingInt(self), 5, message_size, 0);
+    conn.put_uint(@backingInt(region));
     conn.message_end(message_start);
   }
 
   /// commit pending surface state
   pub fn commit(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 6, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 6, message_size, 0);
     conn.message_end(message_start);
   }
 
@@ -1483,15 +1497,15 @@ pub const wl_surface = struct {
     transform: wl_output.Transform,
   ) wire.Error!void {
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 7, message_size, 0);
-    conn.put_uint(@intFromEnum(transform));
+    const message_start = try conn.message_begin(@backingInt(self), 7, message_size, 0);
+    conn.put_uint(@backingInt(transform));
     conn.message_end(message_start);
   }
 
   /// sets the buffer scaling factor
   pub fn set_buffer_scale(conn: *wire.Connection, self: Id, scale: i32) wire.Error!void {
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 8, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 8, message_size, 0);
     conn.put_uint(@bitCast(scale));
     conn.message_end(message_start);
   }
@@ -1506,7 +1520,7 @@ pub const wl_surface = struct {
     height: i32,
   ) wire.Error!void {
     const message_size  = 24;
-    const message_start = try conn.message_begin(@intFromEnum(self), 9, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 9, message_size, 0);
     conn.put_uint(@bitCast(x));
     conn.put_uint(@bitCast(y));
     conn.put_uint(@bitCast(width));
@@ -1517,7 +1531,7 @@ pub const wl_surface = struct {
   /// set the surface contents offset
   pub fn offset(conn: *wire.Connection, self: Id, x: i32, y: i32) wire.Error!void {
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 10, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 10, message_size, 0);
     conn.put_uint(@bitCast(x));
     conn.put_uint(@bitCast(y));
     conn.message_end(message_start);
@@ -1525,18 +1539,18 @@ pub const wl_surface = struct {
 
   /// get a release callback
   pub fn get_release(conn: *wire.Connection, self: Id) wire.Error!wl_callback.Id {
-    const callback      = try object_new(conn, wl_callback);
+    const callback = try object_new(conn, wl_callback);
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 11, message_size, 0);
-    conn.put_uint(@intFromEnum(callback));
+    const message_start = try conn.message_begin(@backingInt(self), 11, message_size, 0);
+    conn.put_uint(@backingInt(callback));
     conn.message_end(message_start);
     return callback;
   }
 
   pub const EventOpcode = enum(u16) {
-    enter                      = 0,
-    leave                      = 1,
-    preferred_buffer_scale     = 2,
+    enter = 0,
+    leave = 1,
+    preferred_buffer_scale = 2,
     preferred_buffer_transform = 3,
   };
 
@@ -1572,16 +1586,16 @@ pub const wl_surface = struct {
     var reader: wire.Reader = .{ .payload = payload };
     switch (opcode) {
       0 => return .{ .enter = .{
-        .output = @enumFromInt(try reader.uint()),
+        .output = @fromBackingInt(try reader.uint()),
       } },
       1 => return .{ .leave = .{
-        .output = @enumFromInt(try reader.uint()),
+        .output = @fromBackingInt(try reader.uint()),
       } },
       2 => return .{ .preferred_buffer_scale = .{
         .factor = @bitCast(try reader.uint()),
       } },
       3 => return .{ .preferred_buffer_transform = .{
-        .transform = @enumFromInt(try reader.uint()),
+        .transform = @fromBackingInt(try reader.uint()),
       } },
       else => return error.InvalidMessage,
     }
@@ -1590,10 +1604,10 @@ pub const wl_surface = struct {
 
 /// group of input devices
 pub const wl_seat = struct {
-  pub const NAME = "wl_seat";
-  pub const VERSION = 11;
+  pub const NAME                 = "wl_seat";
+  pub const VERSION              = 11;
   pub const INTERFACE: Interface = .wl_seat;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Capability = packed struct(u32) {
     /// the seat has pointer devices
@@ -1613,30 +1627,30 @@ pub const wl_seat = struct {
 
   /// return pointer object
   pub fn get_pointer(conn: *wire.Connection, self: Id) wire.Error!wl_pointer.Id {
-    const id            = try object_new(conn, wl_pointer);
+    const id = try object_new(conn, wl_pointer);
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
-    conn.put_uint(@intFromEnum(id));
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
+    conn.put_uint(@backingInt(id));
     conn.message_end(message_start);
     return id;
   }
 
   /// return keyboard object
   pub fn get_keyboard(conn: *wire.Connection, self: Id) wire.Error!wl_keyboard.Id {
-    const id            = try object_new(conn, wl_keyboard);
+    const id = try object_new(conn, wl_keyboard);
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
-    conn.put_uint(@intFromEnum(id));
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
+    conn.put_uint(@backingInt(id));
     conn.message_end(message_start);
     return id;
   }
 
   /// return touch object
   pub fn get_touch(conn: *wire.Connection, self: Id) wire.Error!wl_touch.Id {
-    const id            = try object_new(conn, wl_touch);
+    const id = try object_new(conn, wl_touch);
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 2, message_size, 0);
-    conn.put_uint(@intFromEnum(id));
+    const message_start = try conn.message_begin(@backingInt(self), 2, message_size, 0);
+    conn.put_uint(@backingInt(id));
     conn.message_end(message_start);
     return id;
   }
@@ -1644,14 +1658,14 @@ pub const wl_seat = struct {
   /// release the seat object
   pub fn release(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 3, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 3, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   pub const EventOpcode = enum(u16) {
     capabilities = 0,
-    name         = 1,
+    name = 1,
   };
 
   pub const Event = union(EventOpcode) {
@@ -1686,10 +1700,10 @@ pub const wl_seat = struct {
 
 /// pointer input device
 pub const wl_pointer = struct {
-  pub const NAME = "wl_pointer";
-  pub const VERSION = 11;
+  pub const NAME                 = "wl_pointer";
+  pub const VERSION              = 11;
   pub const INTERFACE: Interface = .wl_pointer;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Error = enum(u32) {
     /// given wl_surface has another role
@@ -1743,9 +1757,9 @@ pub const wl_pointer = struct {
     hotspot_y: i32,
   ) wire.Error!void {
     const message_size  = 24;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.put_uint(serial);
-    conn.put_uint(@intFromEnum(surface));
+    conn.put_uint(@backingInt(surface));
     conn.put_uint(@bitCast(hotspot_x));
     conn.put_uint(@bitCast(hotspot_y));
     conn.message_end(message_start);
@@ -1754,24 +1768,24 @@ pub const wl_pointer = struct {
   /// release the pointer object
   pub fn release(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   pub const EventOpcode = enum(u16) {
-    enter                   = 0,
-    leave                   = 1,
-    motion                  = 2,
-    button                  = 3,
-    axis                    = 4,
-    frame                   = 5,
-    axis_source             = 6,
-    axis_stop               = 7,
-    axis_discrete           = 8,
-    axis_value120           = 9,
+    enter = 0,
+    leave = 1,
+    motion = 2,
+    button = 3,
+    axis = 4,
+    frame = 5,
+    axis_source = 6,
+    axis_stop = 7,
+    axis_discrete = 8,
+    axis_value120 = 9,
     axis_relative_direction = 10,
-    warp                    = 11,
+    warp = 11,
   };
 
   pub const Event = union(EventOpcode) {
@@ -1825,7 +1839,8 @@ pub const wl_pointer = struct {
     };
 
     /// end of a pointer event sequence
-    pub const Frame = struct {};
+    pub const Frame = struct {
+    };
 
     /// axis source event
     pub const AxisSource = struct {
@@ -1868,54 +1883,55 @@ pub const wl_pointer = struct {
     var reader: wire.Reader = .{ .payload = payload };
     switch (opcode) {
       0 => return .{ .enter = .{
-        .serial    = try reader.uint(),
-        .surface   = @enumFromInt(try reader.uint()),
-        .surface_x = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
-        .surface_y = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
+        .serial = try reader.uint(),
+        .surface = @fromBackingInt(try reader.uint()),
+        .surface_x = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
+        .surface_y = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
       } },
       1 => return .{ .leave = .{
-        .serial  = try reader.uint(),
-        .surface = @enumFromInt(try reader.uint()),
+        .serial = try reader.uint(),
+        .surface = @fromBackingInt(try reader.uint()),
       } },
       2 => return .{ .motion = .{
-        .time      = try reader.uint(),
-        .surface_x = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
-        .surface_y = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
+        .time = try reader.uint(),
+        .surface_x = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
+        .surface_y = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
       } },
       3 => return .{ .button = .{
         .serial = try reader.uint(),
-        .time   = try reader.uint(),
+        .time = try reader.uint(),
         .button = try reader.uint(),
-        .state  = @enumFromInt(try reader.uint()),
+        .state = @fromBackingInt(try reader.uint()),
       } },
       4 => return .{ .axis = .{
-        .time  = try reader.uint(),
-        .axis  = @enumFromInt(try reader.uint()),
-        .value = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
+        .time = try reader.uint(),
+        .axis = @fromBackingInt(try reader.uint()),
+        .value = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
       } },
-      5 => return .{ .frame = .{} },
+      5 => return .{ .frame = .{
+      } },
       6 => return .{ .axis_source = .{
-        .axis_source = @enumFromInt(try reader.uint()),
+        .axis_source = @fromBackingInt(try reader.uint()),
       } },
       7 => return .{ .axis_stop = .{
         .time = try reader.uint(),
-        .axis = @enumFromInt(try reader.uint()),
+        .axis = @fromBackingInt(try reader.uint()),
       } },
       8 => return .{ .axis_discrete = .{
-        .axis     = @enumFromInt(try reader.uint()),
+        .axis = @fromBackingInt(try reader.uint()),
         .discrete = @bitCast(try reader.uint()),
       } },
       9 => return .{ .axis_value120 = .{
-        .axis     = @enumFromInt(try reader.uint()),
+        .axis = @fromBackingInt(try reader.uint()),
         .value120 = @bitCast(try reader.uint()),
       } },
       10 => return .{ .axis_relative_direction = .{
-        .axis      = @enumFromInt(try reader.uint()),
-        .direction = @enumFromInt(try reader.uint()),
+        .axis = @fromBackingInt(try reader.uint()),
+        .direction = @fromBackingInt(try reader.uint()),
       } },
       11 => return .{ .warp = .{
-        .surface_x = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
-        .surface_y = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
+        .surface_x = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
+        .surface_y = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
       } },
       else => return error.InvalidMessage,
     }
@@ -1924,10 +1940,10 @@ pub const wl_pointer = struct {
 
 /// keyboard input device
 pub const wl_keyboard = struct {
-  pub const NAME = "wl_keyboard";
-  pub const VERSION = 11;
+  pub const NAME                 = "wl_keyboard";
+  pub const VERSION              = 11;
   pub const INTERFACE: Interface = .wl_keyboard;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const KeymapFormat = enum(u32) {
     /// no keymap; client must understand how to interpret the raw keycode
@@ -1951,17 +1967,17 @@ pub const wl_keyboard = struct {
   /// release the keyboard object
   pub fn release(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   pub const EventOpcode = enum(u16) {
-    keymap      = 0,
-    enter       = 1,
-    leave       = 2,
-    key         = 3,
-    modifiers   = 4,
+    keymap = 0,
+    enter = 1,
+    leave = 2,
+    key = 3,
+    modifiers = 4,
     repeat_info = 5,
   };
 
@@ -2021,34 +2037,34 @@ pub const wl_keyboard = struct {
     var reader: wire.Reader = .{ .payload = payload };
     switch (opcode) {
       0 => return .{ .keymap = .{
-        .format = @enumFromInt(try reader.uint()),
-        .fd     = try conn.fd_take(),
-        .size   = try reader.uint(),
+        .format = @fromBackingInt(try reader.uint()),
+        .fd = try conn.fd_take(),
+        .size = try reader.uint(),
       } },
       1 => return .{ .enter = .{
-        .serial  = try reader.uint(),
-        .surface = @enumFromInt(try reader.uint()),
-        .keys    = try reader.array(),
+        .serial = try reader.uint(),
+        .surface = @fromBackingInt(try reader.uint()),
+        .keys = try reader.array(),
       } },
       2 => return .{ .leave = .{
-        .serial  = try reader.uint(),
-        .surface = @enumFromInt(try reader.uint()),
+        .serial = try reader.uint(),
+        .surface = @fromBackingInt(try reader.uint()),
       } },
       3 => return .{ .key = .{
         .serial = try reader.uint(),
-        .time   = try reader.uint(),
-        .key    = try reader.uint(),
-        .state  = @enumFromInt(try reader.uint()),
+        .time = try reader.uint(),
+        .key = try reader.uint(),
+        .state = @fromBackingInt(try reader.uint()),
       } },
       4 => return .{ .modifiers = .{
-        .serial         = try reader.uint(),
+        .serial = try reader.uint(),
         .mods_depressed = try reader.uint(),
-        .mods_latched   = try reader.uint(),
-        .mods_locked    = try reader.uint(),
-        .group          = try reader.uint(),
+        .mods_latched = try reader.uint(),
+        .mods_locked = try reader.uint(),
+        .group = try reader.uint(),
       } },
       5 => return .{ .repeat_info = .{
-        .rate  = @bitCast(try reader.uint()),
+        .rate = @bitCast(try reader.uint()),
         .delay = @bitCast(try reader.uint()),
       } },
       else => return error.InvalidMessage,
@@ -2058,26 +2074,26 @@ pub const wl_keyboard = struct {
 
 /// touchscreen input device
 pub const wl_touch = struct {
-  pub const NAME = "wl_touch";
-  pub const VERSION = 11;
+  pub const NAME                 = "wl_touch";
+  pub const VERSION              = 11;
   pub const INTERFACE: Interface = .wl_touch;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   /// release the touch object
   pub fn release(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   pub const EventOpcode = enum(u16) {
-    down        = 0,
-    up          = 1,
-    motion      = 2,
-    frame       = 3,
-    cancel      = 4,
-    shape       = 5,
+    down = 0,
+    up = 1,
+    motion = 2,
+    frame = 3,
+    cancel = 4,
+    shape = 5,
     orientation = 6,
   };
 
@@ -2116,10 +2132,12 @@ pub const wl_touch = struct {
     };
 
     /// end of touch frame event
-    pub const Frame = struct {};
+    pub const Frame = struct {
+    };
 
     /// touch session cancelled
-    pub const Cancel = struct {};
+    pub const Cancel = struct {
+    };
 
     /// update shape of touch point
     pub const Shape = struct {
@@ -2140,34 +2158,36 @@ pub const wl_touch = struct {
     var reader: wire.Reader = .{ .payload = payload };
     switch (opcode) {
       0 => return .{ .down = .{
-        .serial  = try reader.uint(),
-        .time    = try reader.uint(),
-        .surface = @enumFromInt(try reader.uint()),
-        .id      = @bitCast(try reader.uint()),
-        .x       = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
-        .y       = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
+        .serial = try reader.uint(),
+        .time = try reader.uint(),
+        .surface = @fromBackingInt(try reader.uint()),
+        .id = @bitCast(try reader.uint()),
+        .x = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
+        .y = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
       } },
       1 => return .{ .up = .{
         .serial = try reader.uint(),
-        .time   = try reader.uint(),
-        .id     = @bitCast(try reader.uint()),
+        .time = try reader.uint(),
+        .id = @bitCast(try reader.uint()),
       } },
       2 => return .{ .motion = .{
         .time = try reader.uint(),
-        .id   = @bitCast(try reader.uint()),
-        .x    = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
-        .y    = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
+        .id = @bitCast(try reader.uint()),
+        .x = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
+        .y = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
       } },
-      3 => return .{ .frame = .{} },
-      4 => return .{ .cancel = .{} },
+      3 => return .{ .frame = .{
+      } },
+      4 => return .{ .cancel = .{
+      } },
       5 => return .{ .shape = .{
-        .id    = @bitCast(try reader.uint()),
-        .major = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
-        .minor = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
+        .id = @bitCast(try reader.uint()),
+        .major = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
+        .minor = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
       } },
       6 => return .{ .orientation = .{
-        .id          = @bitCast(try reader.uint()),
-        .orientation = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
+        .id = @bitCast(try reader.uint()),
+        .orientation = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
       } },
       else => return error.InvalidMessage,
     }
@@ -2176,10 +2196,10 @@ pub const wl_touch = struct {
 
 /// compositor output region
 pub const wl_output = struct {
-  pub const NAME = "wl_output";
-  pub const VERSION = 4;
+  pub const NAME                 = "wl_output";
+  pub const VERSION              = 4;
   pub const INTERFACE: Interface = .wl_output;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Subpixel = enum(u32) {
     /// unknown geometry
@@ -2228,17 +2248,17 @@ pub const wl_output = struct {
   /// release the output object
   pub fn release(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   pub const EventOpcode = enum(u16) {
-    geometry    = 0,
-    mode        = 1,
-    done        = 2,
-    scale       = 3,
-    name        = 4,
+    geometry = 0,
+    mode = 1,
+    done = 2,
+    scale = 3,
+    name = 4,
     description = 5,
   };
 
@@ -2271,7 +2291,8 @@ pub const wl_output = struct {
     };
 
     /// sent all information about output
-    pub const Done = struct {};
+    pub const Done = struct {
+    };
 
     /// output scaling properties
     pub const Scale = struct {
@@ -2294,22 +2315,23 @@ pub const wl_output = struct {
     var reader: wire.Reader = .{ .payload = payload };
     switch (opcode) {
       0 => return .{ .geometry = .{
-        .x               = @bitCast(try reader.uint()),
-        .y               = @bitCast(try reader.uint()),
-        .physical_width  = @bitCast(try reader.uint()),
+        .x = @bitCast(try reader.uint()),
+        .y = @bitCast(try reader.uint()),
+        .physical_width = @bitCast(try reader.uint()),
         .physical_height = @bitCast(try reader.uint()),
-        .subpixel        = @enumFromInt(try reader.uint()),
-        .make            = try reader.string(),
-        .model           = try reader.string(),
-        .transform       = @enumFromInt(try reader.uint()),
+        .subpixel = @fromBackingInt(try reader.uint()),
+        .make = try reader.string(),
+        .model = try reader.string(),
+        .transform = @fromBackingInt(try reader.uint()),
       } },
       1 => return .{ .mode = .{
-        .flags   = @bitCast(try reader.uint()),
-        .width   = @bitCast(try reader.uint()),
-        .height  = @bitCast(try reader.uint()),
+        .flags = @bitCast(try reader.uint()),
+        .width = @bitCast(try reader.uint()),
+        .height = @bitCast(try reader.uint()),
         .refresh = @bitCast(try reader.uint()),
       } },
-      2 => return .{ .done = .{} },
+      2 => return .{ .done = .{
+      } },
       3 => return .{ .scale = .{
         .factor = @bitCast(try reader.uint()),
       } },
@@ -2326,23 +2348,23 @@ pub const wl_output = struct {
 
 /// region interface
 pub const wl_region = struct {
-  pub const NAME = "wl_region";
-  pub const VERSION = 7;
+  pub const NAME                 = "wl_region";
+  pub const VERSION              = 7;
   pub const INTERFACE: Interface = .wl_region;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   /// destroy region
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   /// add rectangle to region
   pub fn add(conn: *wire.Connection, self: Id, x: i32, y: i32, width: i32, height: i32) wire.Error!void {
     const message_size  = 24;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
     conn.put_uint(@bitCast(x));
     conn.put_uint(@bitCast(y));
     conn.put_uint(@bitCast(width));
@@ -2353,7 +2375,7 @@ pub const wl_region = struct {
   /// subtract rectangle from region
   pub fn subtract(conn: *wire.Connection, self: Id, x: i32, y: i32, width: i32, height: i32) wire.Error!void {
     const message_size  = 24;
-    const message_start = try conn.message_begin(@intFromEnum(self), 2, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 2, message_size, 0);
     conn.put_uint(@bitCast(x));
     conn.put_uint(@bitCast(y));
     conn.put_uint(@bitCast(width));
@@ -2364,10 +2386,10 @@ pub const wl_region = struct {
 
 /// sub-surface compositing
 pub const wl_subcompositor = struct {
-  pub const NAME = "wl_subcompositor";
-  pub const VERSION = 1;
+  pub const NAME                 = "wl_subcompositor";
+  pub const VERSION              = 1;
   pub const INTERFACE: Interface = .wl_subcompositor;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Error = enum(u32) {
     /// the to-be sub-surface is invalid
@@ -2380,9 +2402,9 @@ pub const wl_subcompositor = struct {
   /// unbind from the subcompositor interface
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   /// give a surface the role sub-surface
@@ -2392,12 +2414,12 @@ pub const wl_subcompositor = struct {
     surface: wl_surface.Id,
     parent: wl_surface.Id,
   ) wire.Error!wl_subsurface.Id {
-    const id            = try object_new(conn, wl_subsurface);
+    const id = try object_new(conn, wl_subsurface);
     const message_size  = 20;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
-    conn.put_uint(@intFromEnum(id));
-    conn.put_uint(@intFromEnum(surface));
-    conn.put_uint(@intFromEnum(parent));
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
+    conn.put_uint(@backingInt(id));
+    conn.put_uint(@backingInt(surface));
+    conn.put_uint(@backingInt(parent));
     conn.message_end(message_start);
     return id;
   }
@@ -2405,10 +2427,10 @@ pub const wl_subcompositor = struct {
 
 /// sub-surface interface to a wl_surface
 pub const wl_subsurface = struct {
-  pub const NAME = "wl_subsurface";
-  pub const VERSION = 1;
+  pub const NAME                 = "wl_subsurface";
+  pub const VERSION              = 1;
   pub const INTERFACE: Interface = .wl_subsurface;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Error = enum(u32) {
     /// wl_surface is not a sibling or the parent
@@ -2419,15 +2441,15 @@ pub const wl_subsurface = struct {
   /// remove sub-surface interface
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   /// reposition the sub-surface
   pub fn set_position(conn: *wire.Connection, self: Id, x: i32, y: i32) wire.Error!void {
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
     conn.put_uint(@bitCast(x));
     conn.put_uint(@bitCast(y));
     conn.message_end(message_start);
@@ -2436,40 +2458,40 @@ pub const wl_subsurface = struct {
   /// restack the sub-surface
   pub fn place_above(conn: *wire.Connection, self: Id, sibling: wl_surface.Id) wire.Error!void {
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 2, message_size, 0);
-    conn.put_uint(@intFromEnum(sibling));
+    const message_start = try conn.message_begin(@backingInt(self), 2, message_size, 0);
+    conn.put_uint(@backingInt(sibling));
     conn.message_end(message_start);
   }
 
   /// restack the sub-surface
   pub fn place_below(conn: *wire.Connection, self: Id, sibling: wl_surface.Id) wire.Error!void {
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 3, message_size, 0);
-    conn.put_uint(@intFromEnum(sibling));
+    const message_start = try conn.message_begin(@backingInt(self), 3, message_size, 0);
+    conn.put_uint(@backingInt(sibling));
     conn.message_end(message_start);
   }
 
   /// set sub-surface to synchronized mode
   pub fn set_sync(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 4, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 4, message_size, 0);
     conn.message_end(message_start);
   }
 
   /// set sub-surface to desynchronized mode
   pub fn set_desync(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 5, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 5, message_size, 0);
     conn.message_end(message_start);
   }
 };
 
 /// wayland protocol fixes
 pub const wl_fixes = struct {
-  pub const NAME = "wl_fixes";
-  pub const VERSION = 2;
+  pub const NAME                 = "wl_fixes";
+  pub const VERSION              = 2;
   pub const INTERFACE: Interface = .wl_fixes;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Error = enum(u32) {
     /// unknown global or the global is not removed
@@ -2480,16 +2502,16 @@ pub const wl_fixes = struct {
   /// destroys this object
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   /// destroy a wl_registry
   pub fn destroy_registry(conn: *wire.Connection, self: Id, registry: wl_registry.Id) wire.Error!void {
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
-    conn.put_uint(@intFromEnum(registry));
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
+    conn.put_uint(@backingInt(registry));
     conn.message_end(message_start);
   }
 
@@ -2501,8 +2523,8 @@ pub const wl_fixes = struct {
     name: u32,
   ) wire.Error!void {
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 2, message_size, 0);
-    conn.put_uint(@intFromEnum(registry));
+    const message_start = try conn.message_begin(@backingInt(self), 2, message_size, 0);
+    conn.put_uint(@backingInt(registry));
     conn.put_uint(name);
     conn.message_end(message_start);
   }
@@ -2512,10 +2534,10 @@ pub const wl_fixes = struct {
 
 /// create desktop-style surfaces
 pub const xdg_wm_base = struct {
-  pub const NAME = "xdg_wm_base";
-  pub const VERSION = 7;
+  pub const NAME                 = "xdg_wm_base";
+  pub const VERSION              = 7;
   pub const INTERFACE: Interface = .xdg_wm_base;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Error = enum(u32) {
     /// given wl_surface has another role
@@ -2538,28 +2560,28 @@ pub const xdg_wm_base = struct {
   /// destroy xdg_wm_base
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   /// create a positioner object
   pub fn create_positioner(conn: *wire.Connection, self: Id) wire.Error!xdg_positioner.Id {
-    const id            = try object_new(conn, xdg_positioner);
+    const id = try object_new(conn, xdg_positioner);
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
-    conn.put_uint(@intFromEnum(id));
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
+    conn.put_uint(@backingInt(id));
     conn.message_end(message_start);
     return id;
   }
 
   /// create a shell surface from a surface
   pub fn get_xdg_surface(conn: *wire.Connection, self: Id, surface: wl_surface.Id) wire.Error!xdg_surface.Id {
-    const id            = try object_new(conn, xdg_surface);
+    const id = try object_new(conn, xdg_surface);
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 2, message_size, 0);
-    conn.put_uint(@intFromEnum(id));
-    conn.put_uint(@intFromEnum(surface));
+    const message_start = try conn.message_begin(@backingInt(self), 2, message_size, 0);
+    conn.put_uint(@backingInt(id));
+    conn.put_uint(@backingInt(surface));
     conn.message_end(message_start);
     return id;
   }
@@ -2567,7 +2589,7 @@ pub const xdg_wm_base = struct {
   /// respond to a ping event
   pub fn pong(conn: *wire.Connection, self: Id, serial: u32) wire.Error!void {
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 3, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 3, message_size, 0);
     conn.put_uint(serial);
     conn.message_end(message_start);
   }
@@ -2599,10 +2621,10 @@ pub const xdg_wm_base = struct {
 
 /// child surface positioner
 pub const xdg_positioner = struct {
-  pub const NAME = "xdg_positioner";
-  pub const VERSION = 7;
+  pub const NAME                 = "xdg_positioner";
+  pub const VERSION              = 7;
   pub const INTERFACE: Interface = .xdg_positioner;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Error = enum(u32) {
     /// invalid input provided
@@ -2611,27 +2633,27 @@ pub const xdg_positioner = struct {
   };
 
   pub const Anchor = enum(u32) {
-    none         = 0,
-    top          = 1,
-    bottom       = 2,
-    left         = 3,
-    right        = 4,
-    top_left     = 5,
-    bottom_left  = 6,
-    top_right    = 7,
+    none = 0,
+    top = 1,
+    bottom = 2,
+    left = 3,
+    right = 4,
+    top_left = 5,
+    bottom_left = 6,
+    top_right = 7,
     bottom_right = 8,
     _,
   };
 
   pub const Gravity = enum(u32) {
-    none         = 0,
-    top          = 1,
-    bottom       = 2,
-    left         = 3,
-    right        = 4,
-    top_left     = 5,
-    bottom_left  = 6,
-    top_right    = 7,
+    none = 0,
+    top = 1,
+    bottom = 2,
+    left = 3,
+    right = 4,
+    top_left = 5,
+    bottom_left = 6,
+    top_right = 7,
     bottom_right = 8,
     _,
   };
@@ -2657,15 +2679,15 @@ pub const xdg_positioner = struct {
   /// destroy the xdg_positioner object
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   /// set the size of the to-be positioned rectangle
   pub fn set_size(conn: *wire.Connection, self: Id, width: i32, height: i32) wire.Error!void {
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
     conn.put_uint(@bitCast(width));
     conn.put_uint(@bitCast(height));
     conn.message_end(message_start);
@@ -2681,7 +2703,7 @@ pub const xdg_positioner = struct {
     height: i32,
   ) wire.Error!void {
     const message_size  = 24;
-    const message_start = try conn.message_begin(@intFromEnum(self), 2, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 2, message_size, 0);
     conn.put_uint(@bitCast(x));
     conn.put_uint(@bitCast(y));
     conn.put_uint(@bitCast(width));
@@ -2692,16 +2714,16 @@ pub const xdg_positioner = struct {
   /// set anchor rectangle anchor
   pub fn set_anchor(conn: *wire.Connection, self: Id, anchor: xdg_positioner.Anchor) wire.Error!void {
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 3, message_size, 0);
-    conn.put_uint(@intFromEnum(anchor));
+    const message_start = try conn.message_begin(@backingInt(self), 3, message_size, 0);
+    conn.put_uint(@backingInt(anchor));
     conn.message_end(message_start);
   }
 
   /// set child surface gravity
   pub fn set_gravity(conn: *wire.Connection, self: Id, gravity: xdg_positioner.Gravity) wire.Error!void {
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 4, message_size, 0);
-    conn.put_uint(@intFromEnum(gravity));
+    const message_start = try conn.message_begin(@backingInt(self), 4, message_size, 0);
+    conn.put_uint(@backingInt(gravity));
     conn.message_end(message_start);
   }
 
@@ -2712,7 +2734,7 @@ pub const xdg_positioner = struct {
     constraint_adjustment: xdg_positioner.ConstraintAdjustment,
   ) wire.Error!void {
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 5, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 5, message_size, 0);
     conn.put_uint(@bitCast(constraint_adjustment));
     conn.message_end(message_start);
   }
@@ -2720,7 +2742,7 @@ pub const xdg_positioner = struct {
   /// set surface position offset
   pub fn set_offset(conn: *wire.Connection, self: Id, x: i32, y: i32) wire.Error!void {
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 6, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 6, message_size, 0);
     conn.put_uint(@bitCast(x));
     conn.put_uint(@bitCast(y));
     conn.message_end(message_start);
@@ -2729,7 +2751,7 @@ pub const xdg_positioner = struct {
   /// continuously reconstrain the surface
   pub fn set_reactive(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 7, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 7, message_size, 0);
     conn.message_end(message_start);
   }
 
@@ -2741,7 +2763,7 @@ pub const xdg_positioner = struct {
     parent_height: i32,
   ) wire.Error!void {
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 8, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 8, message_size, 0);
     conn.put_uint(@bitCast(parent_width));
     conn.put_uint(@bitCast(parent_height));
     conn.message_end(message_start);
@@ -2750,7 +2772,7 @@ pub const xdg_positioner = struct {
   /// set parent configure this is a response to
   pub fn set_parent_configure(conn: *wire.Connection, self: Id, serial: u32) wire.Error!void {
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 9, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 9, message_size, 0);
     conn.put_uint(serial);
     conn.message_end(message_start);
   }
@@ -2758,10 +2780,10 @@ pub const xdg_positioner = struct {
 
 /// desktop user interface surface base interface
 pub const xdg_surface = struct {
-  pub const NAME = "xdg_surface";
-  pub const VERSION = 7;
+  pub const NAME                 = "xdg_surface";
+  pub const VERSION              = 7;
   pub const INTERFACE: Interface = .xdg_surface;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Error = enum(u32) {
     /// Surface was not fully constructed
@@ -2782,17 +2804,17 @@ pub const xdg_surface = struct {
   /// destroy the xdg_surface
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   /// assign the xdg_toplevel surface role
   pub fn get_toplevel(conn: *wire.Connection, self: Id) wire.Error!xdg_toplevel.Id {
-    const id            = try object_new(conn, xdg_toplevel);
+    const id = try object_new(conn, xdg_toplevel);
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
-    conn.put_uint(@intFromEnum(id));
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
+    conn.put_uint(@backingInt(id));
     conn.message_end(message_start);
     return id;
   }
@@ -2804,12 +2826,12 @@ pub const xdg_surface = struct {
     parent: xdg_surface.Id,
     positioner: xdg_positioner.Id,
   ) wire.Error!xdg_popup.Id {
-    const id            = try object_new(conn, xdg_popup);
+    const id = try object_new(conn, xdg_popup);
     const message_size  = 20;
-    const message_start = try conn.message_begin(@intFromEnum(self), 2, message_size, 0);
-    conn.put_uint(@intFromEnum(id));
-    conn.put_uint(@intFromEnum(parent));
-    conn.put_uint(@intFromEnum(positioner));
+    const message_start = try conn.message_begin(@backingInt(self), 2, message_size, 0);
+    conn.put_uint(@backingInt(id));
+    conn.put_uint(@backingInt(parent));
+    conn.put_uint(@backingInt(positioner));
     conn.message_end(message_start);
     return id;
   }
@@ -2824,7 +2846,7 @@ pub const xdg_surface = struct {
     height: i32,
   ) wire.Error!void {
     const message_size  = 24;
-    const message_start = try conn.message_begin(@intFromEnum(self), 3, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 3, message_size, 0);
     conn.put_uint(@bitCast(x));
     conn.put_uint(@bitCast(y));
     conn.put_uint(@bitCast(width));
@@ -2835,7 +2857,7 @@ pub const xdg_surface = struct {
   /// ack a configure event
   pub fn ack_configure(conn: *wire.Connection, self: Id, serial: u32) wire.Error!void {
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 4, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 4, message_size, 0);
     conn.put_uint(serial);
     conn.message_end(message_start);
   }
@@ -2867,10 +2889,10 @@ pub const xdg_surface = struct {
 
 /// toplevel surface
 pub const xdg_toplevel = struct {
-  pub const NAME = "xdg_toplevel";
-  pub const VERSION = 7;
+  pub const NAME                 = "xdg_toplevel";
+  pub const VERSION              = 7;
   pub const INTERFACE: Interface = .xdg_toplevel;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Error = enum(u32) {
     /// provided value is not a valid variant of the resize_edge enum
@@ -2883,14 +2905,14 @@ pub const xdg_toplevel = struct {
   };
 
   pub const ResizeEdge = enum(u32) {
-    none         = 0,
-    top          = 1,
-    bottom       = 2,
-    left         = 4,
-    top_left     = 5,
-    bottom_left  = 6,
-    right        = 8,
-    top_right    = 9,
+    none = 0,
+    top = 1,
+    bottom = 2,
+    left = 4,
+    top_left = 5,
+    bottom_left = 6,
+    right = 8,
+    top_right = 9,
     bottom_right = 10,
     _,
   };
@@ -2940,23 +2962,23 @@ pub const xdg_toplevel = struct {
   /// destroy the xdg_toplevel
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   /// set the parent of this surface
   pub fn set_parent(conn: *wire.Connection, self: Id, parent: xdg_toplevel.Id) wire.Error!void {
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
-    conn.put_uint(@intFromEnum(parent));
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
+    conn.put_uint(@backingInt(parent));
     conn.message_end(message_start);
   }
 
   /// set surface title
   pub fn set_title(conn: *wire.Connection, self: Id, title: []const u8) wire.Error!void {
     const message_size  = 8 + wire.string_size(title);
-    const message_start = try conn.message_begin(@intFromEnum(self), 2, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 2, message_size, 0);
     conn.put_string(title);
     conn.message_end(message_start);
   }
@@ -2964,7 +2986,7 @@ pub const xdg_toplevel = struct {
   /// set application ID
   pub fn set_app_id(conn: *wire.Connection, self: Id, app_id: []const u8) wire.Error!void {
     const message_size  = 8 + wire.string_size(app_id);
-    const message_start = try conn.message_begin(@intFromEnum(self), 3, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 3, message_size, 0);
     conn.put_string(app_id);
     conn.message_end(message_start);
   }
@@ -2979,8 +3001,8 @@ pub const xdg_toplevel = struct {
     y: i32,
   ) wire.Error!void {
     const message_size  = 24;
-    const message_start = try conn.message_begin(@intFromEnum(self), 4, message_size, 0);
-    conn.put_uint(@intFromEnum(seat));
+    const message_start = try conn.message_begin(@backingInt(self), 4, message_size, 0);
+    conn.put_uint(@backingInt(seat));
     conn.put_uint(serial);
     conn.put_uint(@bitCast(x));
     conn.put_uint(@bitCast(y));
@@ -2990,8 +3012,8 @@ pub const xdg_toplevel = struct {
   /// start an interactive move
   pub fn move(conn: *wire.Connection, self: Id, seat: wl_seat.Id, serial: u32) wire.Error!void {
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 5, message_size, 0);
-    conn.put_uint(@intFromEnum(seat));
+    const message_start = try conn.message_begin(@backingInt(self), 5, message_size, 0);
+    conn.put_uint(@backingInt(seat));
     conn.put_uint(serial);
     conn.message_end(message_start);
   }
@@ -3005,17 +3027,17 @@ pub const xdg_toplevel = struct {
     edges: xdg_toplevel.ResizeEdge,
   ) wire.Error!void {
     const message_size  = 20;
-    const message_start = try conn.message_begin(@intFromEnum(self), 6, message_size, 0);
-    conn.put_uint(@intFromEnum(seat));
+    const message_start = try conn.message_begin(@backingInt(self), 6, message_size, 0);
+    conn.put_uint(@backingInt(seat));
     conn.put_uint(serial);
-    conn.put_uint(@intFromEnum(edges));
+    conn.put_uint(@backingInt(edges));
     conn.message_end(message_start);
   }
 
   /// set the maximum size
   pub fn set_max_size(conn: *wire.Connection, self: Id, width: i32, height: i32) wire.Error!void {
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 7, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 7, message_size, 0);
     conn.put_uint(@bitCast(width));
     conn.put_uint(@bitCast(height));
     conn.message_end(message_start);
@@ -3024,7 +3046,7 @@ pub const xdg_toplevel = struct {
   /// set the minimum size
   pub fn set_min_size(conn: *wire.Connection, self: Id, width: i32, height: i32) wire.Error!void {
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 8, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 8, message_size, 0);
     conn.put_uint(@bitCast(width));
     conn.put_uint(@bitCast(height));
     conn.message_end(message_start);
@@ -3033,44 +3055,44 @@ pub const xdg_toplevel = struct {
   /// maximize the window
   pub fn set_maximized(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 9, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 9, message_size, 0);
     conn.message_end(message_start);
   }
 
   /// unmaximize the window
   pub fn unset_maximized(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 10, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 10, message_size, 0);
     conn.message_end(message_start);
   }
 
   /// set the window as fullscreen on an output
   pub fn set_fullscreen(conn: *wire.Connection, self: Id, output: wl_output.Id) wire.Error!void {
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 11, message_size, 0);
-    conn.put_uint(@intFromEnum(output));
+    const message_start = try conn.message_begin(@backingInt(self), 11, message_size, 0);
+    conn.put_uint(@backingInt(output));
     conn.message_end(message_start);
   }
 
   /// unset the window as fullscreen
   pub fn unset_fullscreen(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 12, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 12, message_size, 0);
     conn.message_end(message_start);
   }
 
   /// set the window as minimized
   pub fn set_minimized(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 13, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 13, message_size, 0);
     conn.message_end(message_start);
   }
 
   pub const EventOpcode = enum(u16) {
-    configure        = 0,
-    close            = 1,
+    configure = 0,
+    close = 1,
     configure_bounds = 2,
-    wm_capabilities  = 3,
+    wm_capabilities = 3,
   };
 
   pub const Event = union(EventOpcode) {
@@ -3087,7 +3109,8 @@ pub const xdg_toplevel = struct {
     };
 
     /// surface wants to be closed
-    pub const Close = struct {};
+    pub const Close = struct {
+    };
 
     /// recommended window geometry bounds
     pub const ConfigureBounds = struct {
@@ -3106,13 +3129,14 @@ pub const xdg_toplevel = struct {
     var reader: wire.Reader = .{ .payload = payload };
     switch (opcode) {
       0 => return .{ .configure = .{
-        .width  = @bitCast(try reader.uint()),
+        .width = @bitCast(try reader.uint()),
         .height = @bitCast(try reader.uint()),
         .states = try reader.array(),
       } },
-      1 => return .{ .close = .{} },
+      1 => return .{ .close = .{
+      } },
       2 => return .{ .configure_bounds = .{
-        .width  = @bitCast(try reader.uint()),
+        .width = @bitCast(try reader.uint()),
         .height = @bitCast(try reader.uint()),
       } },
       3 => return .{ .wm_capabilities = .{
@@ -3125,10 +3149,10 @@ pub const xdg_toplevel = struct {
 
 /// short-lived, popup surfaces for menus
 pub const xdg_popup = struct {
-  pub const NAME = "xdg_popup";
-  pub const VERSION = 7;
+  pub const NAME                 = "xdg_popup";
+  pub const VERSION              = 7;
   pub const INTERFACE: Interface = .xdg_popup;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Error = enum(u32) {
     /// tried to grab after being mapped
@@ -3139,16 +3163,16 @@ pub const xdg_popup = struct {
   /// remove xdg_popup interface
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   /// make the popup take an explicit grab
   pub fn grab(conn: *wire.Connection, self: Id, seat: wl_seat.Id, serial: u32) wire.Error!void {
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
-    conn.put_uint(@intFromEnum(seat));
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
+    conn.put_uint(@backingInt(seat));
     conn.put_uint(serial);
     conn.message_end(message_start);
   }
@@ -3161,15 +3185,15 @@ pub const xdg_popup = struct {
     token: u32,
   ) wire.Error!void {
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 2, message_size, 0);
-    conn.put_uint(@intFromEnum(positioner));
+    const message_start = try conn.message_begin(@backingInt(self), 2, message_size, 0);
+    conn.put_uint(@backingInt(positioner));
     conn.put_uint(token);
     conn.message_end(message_start);
   }
 
   pub const EventOpcode = enum(u16) {
-    configure    = 0,
-    popup_done   = 1,
+    configure = 0,
+    popup_done = 1,
     repositioned = 2,
   };
 
@@ -3187,7 +3211,8 @@ pub const xdg_popup = struct {
     };
 
     /// popup interaction is done
-    pub const PopupDone = struct {};
+    pub const PopupDone = struct {
+    };
 
     /// signal the completion of a repositioned request
     pub const Repositioned = struct {
@@ -3200,12 +3225,13 @@ pub const xdg_popup = struct {
     var reader: wire.Reader = .{ .payload = payload };
     switch (opcode) {
       0 => return .{ .configure = .{
-        .x      = @bitCast(try reader.uint()),
-        .y      = @bitCast(try reader.uint()),
-        .width  = @bitCast(try reader.uint()),
+        .x = @bitCast(try reader.uint()),
+        .y = @bitCast(try reader.uint()),
+        .width = @bitCast(try reader.uint()),
         .height = @bitCast(try reader.uint()),
       } },
-      1 => return .{ .popup_done = .{} },
+      1 => return .{ .popup_done = .{
+      } },
       2 => return .{ .repositioned = .{
         .token = try reader.uint(),
       } },
@@ -3218,10 +3244,10 @@ pub const xdg_popup = struct {
 
 /// surface cropping and scaling
 pub const wp_viewporter = struct {
-  pub const NAME = "wp_viewporter";
-  pub const VERSION = 1;
+  pub const NAME                 = "wp_viewporter";
+  pub const VERSION              = 1;
   pub const INTERFACE: Interface = .wp_viewporter;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Error = enum(u32) {
     /// the surface already has a viewport object associated
@@ -3232,18 +3258,18 @@ pub const wp_viewporter = struct {
   /// unbind from the cropping and scaling interface
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   /// extend surface interface for crop and scale
   pub fn get_viewport(conn: *wire.Connection, self: Id, surface: wl_surface.Id) wire.Error!wp_viewport.Id {
-    const id            = try object_new(conn, wp_viewport);
+    const id = try object_new(conn, wp_viewport);
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
-    conn.put_uint(@intFromEnum(id));
-    conn.put_uint(@intFromEnum(surface));
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
+    conn.put_uint(@backingInt(id));
+    conn.put_uint(@backingInt(surface));
     conn.message_end(message_start);
     return id;
   }
@@ -3251,10 +3277,10 @@ pub const wp_viewporter = struct {
 
 /// crop and scale interface to a wl_surface
 pub const wp_viewport = struct {
-  pub const NAME = "wp_viewport";
-  pub const VERSION = 1;
+  pub const NAME                 = "wp_viewport";
+  pub const VERSION              = 1;
   pub const INTERFACE: Interface = .wp_viewport;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Error = enum(u32) {
     /// negative or zero values in width or height
@@ -3271,9 +3297,9 @@ pub const wp_viewport = struct {
   /// remove scaling and cropping from the surface
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   /// set the source rectangle for cropping
@@ -3286,18 +3312,18 @@ pub const wp_viewport = struct {
     height: wire.Fixed,
   ) wire.Error!void {
     const message_size  = 24;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
-    conn.put_uint(@bitCast(@intFromEnum(x)));
-    conn.put_uint(@bitCast(@intFromEnum(y)));
-    conn.put_uint(@bitCast(@intFromEnum(width)));
-    conn.put_uint(@bitCast(@intFromEnum(height)));
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
+    conn.put_uint(@bitCast(@backingInt(x)));
+    conn.put_uint(@bitCast(@backingInt(y)));
+    conn.put_uint(@bitCast(@backingInt(width)));
+    conn.put_uint(@bitCast(@backingInt(height)));
     conn.message_end(message_start);
   }
 
   /// set the surface size for scaling
   pub fn set_destination(conn: *wire.Connection, self: Id, width: i32, height: i32) wire.Error!void {
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 2, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 2, message_size, 0);
     conn.put_uint(@bitCast(width));
     conn.put_uint(@bitCast(height));
     conn.message_end(message_start);
@@ -3308,10 +3334,10 @@ pub const wp_viewport = struct {
 
 /// timed presentation related wl_surface requests
 pub const wp_presentation = struct {
-  pub const NAME = "wp_presentation";
-  pub const VERSION = 2;
+  pub const NAME                 = "wp_presentation";
+  pub const VERSION              = 2;
   pub const INTERFACE: Interface = .wp_presentation;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Error = enum(u32) {
     /// invalid value in tv_nsec
@@ -3324,9 +3350,9 @@ pub const wp_presentation = struct {
   /// unbind from the presentation interface
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   /// request presentation feedback information
@@ -3335,11 +3361,11 @@ pub const wp_presentation = struct {
     self: Id,
     surface: wl_surface.Id,
   ) wire.Error!wp_presentation_feedback.Id {
-    const callback      = try object_new(conn, wp_presentation_feedback);
+    const callback = try object_new(conn, wp_presentation_feedback);
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
-    conn.put_uint(@intFromEnum(surface));
-    conn.put_uint(@intFromEnum(callback));
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
+    conn.put_uint(@backingInt(surface));
+    conn.put_uint(@backingInt(callback));
     conn.message_end(message_start);
     return callback;
   }
@@ -3371,10 +3397,10 @@ pub const wp_presentation = struct {
 
 /// presentation time feedback event
 pub const wp_presentation_feedback = struct {
-  pub const NAME = "wp_presentation_feedback";
-  pub const VERSION = 2;
+  pub const NAME                 = "wp_presentation_feedback";
+  pub const VERSION              = 2;
   pub const INTERFACE: Interface = .wp_presentation_feedback;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Kind = packed struct(u32) {
     /// presentation was vsync'd
@@ -3390,8 +3416,8 @@ pub const wp_presentation_feedback = struct {
 
   pub const EventOpcode = enum(u16) {
     sync_output = 0,
-    presented   = 1,
-    discarded   = 2,
+    presented = 1,
+    discarded = 2,
   };
 
   pub const Event = union(EventOpcode) {
@@ -3416,7 +3442,8 @@ pub const wp_presentation_feedback = struct {
     };
 
     /// the content update was not displayed
-    pub const Discarded = struct {};
+    pub const Discarded = struct {
+    };
   };
 
   pub fn event_decode(conn: *wire.Connection, opcode: u16, payload: []const u32) wire.Error!Event {
@@ -3424,18 +3451,19 @@ pub const wp_presentation_feedback = struct {
     var reader: wire.Reader = .{ .payload = payload };
     switch (opcode) {
       0 => return .{ .sync_output = .{
-        .output = @enumFromInt(try reader.uint()),
+        .output = @fromBackingInt(try reader.uint()),
       } },
       1 => return .{ .presented = .{
         .tv_sec_hi = try reader.uint(),
         .tv_sec_lo = try reader.uint(),
-        .tv_nsec   = try reader.uint(),
-        .refresh   = try reader.uint(),
-        .seq_hi    = try reader.uint(),
-        .seq_lo    = try reader.uint(),
-        .flags     = @bitCast(try reader.uint()),
+        .tv_nsec = try reader.uint(),
+        .refresh = try reader.uint(),
+        .seq_hi = try reader.uint(),
+        .seq_lo = try reader.uint(),
+        .flags = @bitCast(try reader.uint()),
       } },
-      2 => return .{ .discarded = .{} },
+      2 => return .{ .discarded = .{
+      } },
       else => return error.InvalidMessage,
     }
   }
@@ -3445,35 +3473,35 @@ pub const wp_presentation_feedback = struct {
 
 /// factory for creating dmabuf-based wl_buffers
 pub const zwp_linux_dmabuf_v1 = struct {
-  pub const NAME = "zwp_linux_dmabuf_v1";
-  pub const VERSION = 6;
+  pub const NAME                 = "zwp_linux_dmabuf_v1";
+  pub const VERSION              = 6;
   pub const INTERFACE: Interface = .zwp_linux_dmabuf_v1;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   /// unbind the factory
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   /// create a temporary object for buffer parameters
   pub fn create_params(conn: *wire.Connection, self: Id) wire.Error!zwp_linux_buffer_params_v1.Id {
-    const params_id     = try object_new(conn, zwp_linux_buffer_params_v1);
+    const params_id = try object_new(conn, zwp_linux_buffer_params_v1);
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
-    conn.put_uint(@intFromEnum(params_id));
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
+    conn.put_uint(@backingInt(params_id));
     conn.message_end(message_start);
     return params_id;
   }
 
   /// get default feedback
   pub fn get_default_feedback(conn: *wire.Connection, self: Id) wire.Error!zwp_linux_dmabuf_feedback_v1.Id {
-    const id            = try object_new(conn, zwp_linux_dmabuf_feedback_v1);
+    const id = try object_new(conn, zwp_linux_dmabuf_feedback_v1);
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 2, message_size, 0);
-    conn.put_uint(@intFromEnum(id));
+    const message_start = try conn.message_begin(@backingInt(self), 2, message_size, 0);
+    conn.put_uint(@backingInt(id));
     conn.message_end(message_start);
     return id;
   }
@@ -3484,17 +3512,17 @@ pub const zwp_linux_dmabuf_v1 = struct {
     self: Id,
     surface: wl_surface.Id,
   ) wire.Error!zwp_linux_dmabuf_feedback_v1.Id {
-    const id            = try object_new(conn, zwp_linux_dmabuf_feedback_v1);
+    const id = try object_new(conn, zwp_linux_dmabuf_feedback_v1);
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 3, message_size, 0);
-    conn.put_uint(@intFromEnum(id));
-    conn.put_uint(@intFromEnum(surface));
+    const message_start = try conn.message_begin(@backingInt(self), 3, message_size, 0);
+    conn.put_uint(@backingInt(id));
+    conn.put_uint(@backingInt(surface));
     conn.message_end(message_start);
     return id;
   }
 
   pub const EventOpcode = enum(u16) {
-    format   = 0,
+    format = 0,
     modifier = 1,
   };
 
@@ -3523,7 +3551,7 @@ pub const zwp_linux_dmabuf_v1 = struct {
         .format = try reader.uint(),
       } },
       1 => return .{ .modifier = .{
-        .format      = try reader.uint(),
+        .format = try reader.uint(),
         .modifier_hi = try reader.uint(),
         .modifier_lo = try reader.uint(),
       } },
@@ -3534,10 +3562,10 @@ pub const zwp_linux_dmabuf_v1 = struct {
 
 /// parameters for creating a dmabuf-based wl_buffer
 pub const zwp_linux_buffer_params_v1 = struct {
-  pub const NAME = "zwp_linux_buffer_params_v1";
-  pub const VERSION = 6;
+  pub const NAME                 = "zwp_linux_buffer_params_v1";
+  pub const VERSION              = 6;
   pub const INTERFACE: Interface = .zwp_linux_buffer_params_v1;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Error = enum(u32) {
     /// the zwp_linux_buffer_params_v1 object has already been used to create a wl_buffer
@@ -3574,9 +3602,9 @@ pub const zwp_linux_buffer_params_v1 = struct {
   /// delete this object, used or not
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   /// add a dmabuf to the temporary set
@@ -3591,7 +3619,7 @@ pub const zwp_linux_buffer_params_v1 = struct {
     modifier_lo: u32,
   ) wire.Error!void {
     const message_size  = 28;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 1);
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 1);
     conn.put_fd(fd);
     conn.put_uint(plane_idx);
     conn.put_uint(offset);
@@ -3611,7 +3639,7 @@ pub const zwp_linux_buffer_params_v1 = struct {
     flags: zwp_linux_buffer_params_v1.Flags,
   ) wire.Error!void {
     const message_size  = 24;
-    const message_start = try conn.message_begin(@intFromEnum(self), 2, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 2, message_size, 0);
     conn.put_uint(@bitCast(width));
     conn.put_uint(@bitCast(height));
     conn.put_uint(format);
@@ -3628,10 +3656,10 @@ pub const zwp_linux_buffer_params_v1 = struct {
     format: u32,
     flags: zwp_linux_buffer_params_v1.Flags,
   ) wire.Error!wl_buffer.Id {
-    const buffer_id     = try object_new(conn, wl_buffer);
+    const buffer_id = try object_new(conn, wl_buffer);
     const message_size  = 28;
-    const message_start = try conn.message_begin(@intFromEnum(self), 3, message_size, 0);
-    conn.put_uint(@intFromEnum(buffer_id));
+    const message_start = try conn.message_begin(@backingInt(self), 3, message_size, 0);
+    conn.put_uint(@backingInt(buffer_id));
     conn.put_uint(@bitCast(width));
     conn.put_uint(@bitCast(height));
     conn.put_uint(format);
@@ -3643,14 +3671,14 @@ pub const zwp_linux_buffer_params_v1 = struct {
   /// set the target device of the wl_buffer
   pub fn set_sampling_device(conn: *wire.Connection, self: Id, device: []const u8) wire.Error!void {
     const message_size  = 8 + wire.array_size(device);
-    const message_start = try conn.message_begin(@intFromEnum(self), 4, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 4, message_size, 0);
     conn.put_array(device);
     conn.message_end(message_start);
   }
 
   pub const EventOpcode = enum(u16) {
     created = 0,
-    failed  = 1,
+    failed = 1,
   };
 
   pub const Event = union(EventOpcode) {
@@ -3663,7 +3691,8 @@ pub const zwp_linux_buffer_params_v1 = struct {
     };
 
     /// buffer creation failed
-    pub const Failed = struct {};
+    pub const Failed = struct {
+    };
   };
 
   pub fn event_decode(conn: *wire.Connection, opcode: u16, payload: []const u32) wire.Error!Event {
@@ -3672,7 +3701,8 @@ pub const zwp_linux_buffer_params_v1 = struct {
       0 => return .{ .created = .{
         .buffer = try object_new_server(conn, try reader.uint(), wl_buffer),
       } },
-      1 => return .{ .failed = .{} },
+      1 => return .{ .failed = .{
+      } },
       else => return error.InvalidMessage,
     }
   }
@@ -3680,10 +3710,10 @@ pub const zwp_linux_buffer_params_v1 = struct {
 
 /// dmabuf feedback
 pub const zwp_linux_dmabuf_feedback_v1 = struct {
-  pub const NAME = "zwp_linux_dmabuf_feedback_v1";
-  pub const VERSION = 6;
+  pub const NAME                 = "zwp_linux_dmabuf_feedback_v1";
+  pub const VERSION              = 6;
   pub const INTERFACE: Interface = .zwp_linux_dmabuf_feedback_v1;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const TrancheFlags = packed struct(u32) {
     /// direct scan-out tranche
@@ -3696,19 +3726,19 @@ pub const zwp_linux_dmabuf_feedback_v1 = struct {
   /// destroy the feedback object
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   pub const EventOpcode = enum(u16) {
-    done                  = 0,
-    format_table          = 1,
-    main_device           = 2,
-    tranche_done          = 3,
+    done = 0,
+    format_table = 1,
+    main_device = 2,
+    tranche_done = 3,
     tranche_target_device = 4,
-    tranche_formats       = 5,
-    tranche_flags         = 6,
+    tranche_formats = 5,
+    tranche_flags = 6,
   };
 
   pub const Event = union(EventOpcode) {
@@ -3721,7 +3751,8 @@ pub const zwp_linux_dmabuf_feedback_v1 = struct {
     tranche_flags: Event.TrancheFlags,
 
     /// all feedback has been sent
-    pub const Done = struct {};
+    pub const Done = struct {
+    };
 
     /// format and modifier table
     pub const FormatTable = struct {
@@ -3735,7 +3766,8 @@ pub const zwp_linux_dmabuf_feedback_v1 = struct {
     };
 
     /// a preference tranche has been sent
-    pub const TrancheDone = struct {};
+    pub const TrancheDone = struct {
+    };
 
     /// target device
     pub const TrancheTargetDevice = struct {
@@ -3756,15 +3788,17 @@ pub const zwp_linux_dmabuf_feedback_v1 = struct {
   pub fn event_decode(conn: *wire.Connection, opcode: u16, payload: []const u32) wire.Error!Event {
     var reader: wire.Reader = .{ .payload = payload };
     switch (opcode) {
-      0 => return .{ .done = .{} },
+      0 => return .{ .done = .{
+      } },
       1 => return .{ .format_table = .{
-        .fd   = try conn.fd_take(),
+        .fd = try conn.fd_take(),
         .size = try reader.uint(),
       } },
       2 => return .{ .main_device = .{
         .device = try reader.array(),
       } },
-      3 => return .{ .tranche_done = .{} },
+      3 => return .{ .tranche_done = .{
+      } },
       4 => return .{ .tranche_target_device = .{
         .device = try reader.array(),
       } },
@@ -3783,10 +3817,10 @@ pub const zwp_linux_dmabuf_feedback_v1 = struct {
 
 /// controller object for graphic tablet devices
 pub const zwp_tablet_manager_v2 = struct {
-  pub const NAME = "zwp_tablet_manager_v2";
-  pub const VERSION = 2;
+  pub const NAME                 = "zwp_tablet_manager_v2";
+  pub const VERSION              = 2;
   pub const INTERFACE: Interface = .zwp_tablet_manager_v2;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   /// get the tablet seat
   pub fn get_tablet_seat(
@@ -3794,11 +3828,11 @@ pub const zwp_tablet_manager_v2 = struct {
     self: Id,
     seat: wl_seat.Id,
   ) wire.Error!zwp_tablet_seat_v2.Id {
-    const tablet_seat   = try object_new(conn, zwp_tablet_seat_v2);
+    const tablet_seat = try object_new(conn, zwp_tablet_seat_v2);
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
-    conn.put_uint(@intFromEnum(tablet_seat));
-    conn.put_uint(@intFromEnum(seat));
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
+    conn.put_uint(@backingInt(tablet_seat));
+    conn.put_uint(@backingInt(seat));
     conn.message_end(message_start);
     return tablet_seat;
   }
@@ -3806,31 +3840,31 @@ pub const zwp_tablet_manager_v2 = struct {
   /// release the memory for the tablet manager object
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 };
 
 /// controller object for graphic tablet devices of a seat
 pub const zwp_tablet_seat_v2 = struct {
-  pub const NAME = "zwp_tablet_seat_v2";
-  pub const VERSION = 2;
+  pub const NAME                 = "zwp_tablet_seat_v2";
+  pub const VERSION              = 2;
   pub const INTERFACE: Interface = .zwp_tablet_seat_v2;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   /// release the memory for the tablet seat object
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   pub const EventOpcode = enum(u16) {
     tablet_added = 0,
-    tool_added   = 1,
-    pad_added    = 2,
+    tool_added = 1,
+    pad_added = 2,
   };
 
   pub const Event = union(EventOpcode) {
@@ -3873,10 +3907,10 @@ pub const zwp_tablet_seat_v2 = struct {
 
 /// a physical tablet tool
 pub const zwp_tablet_tool_v2 = struct {
-  pub const NAME = "zwp_tablet_tool_v2";
-  pub const VERSION = 2;
+  pub const NAME                 = "zwp_tablet_tool_v2";
+  pub const VERSION              = 2;
   pub const INTERFACE: Interface = .zwp_tablet_tool_v2;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Type = enum(u32) {
     /// Pen
@@ -3938,9 +3972,9 @@ pub const zwp_tablet_tool_v2 = struct {
     hotspot_y: i32,
   ) wire.Error!void {
     const message_size  = 24;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.put_uint(serial);
-    conn.put_uint(@intFromEnum(surface));
+    conn.put_uint(@backingInt(surface));
     conn.put_uint(@bitCast(hotspot_x));
     conn.put_uint(@bitCast(hotspot_y));
     conn.message_end(message_start);
@@ -3949,35 +3983,35 @@ pub const zwp_tablet_tool_v2 = struct {
   /// destroy the tool object
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   pub const EventOpcode = enum(u16) {
-    type              = 0,
-    hardware_serial   = 1,
+    @"type" = 0,
+    hardware_serial = 1,
     hardware_id_wacom = 2,
-    capability        = 3,
-    done              = 4,
-    removed           = 5,
-    proximity_in      = 6,
-    proximity_out     = 7,
-    down              = 8,
-    up                = 9,
-    motion            = 10,
-    pressure          = 11,
-    distance          = 12,
-    tilt              = 13,
-    rotation          = 14,
-    slider            = 15,
-    wheel             = 16,
-    button            = 17,
-    frame             = 18,
+    capability = 3,
+    done = 4,
+    removed = 5,
+    proximity_in = 6,
+    proximity_out = 7,
+    down = 8,
+    up = 9,
+    motion = 10,
+    pressure = 11,
+    distance = 12,
+    tilt = 13,
+    rotation = 14,
+    slider = 15,
+    wheel = 16,
+    button = 17,
+    frame = 18,
   };
 
   pub const Event = union(EventOpcode) {
-    type: Event.Type,
+    @"type": Event.Type,
     hardware_serial: Event.HardwareSerial,
     hardware_id_wacom: Event.HardwareIdWacom,
     capability: Event.Capability,
@@ -4020,10 +4054,12 @@ pub const zwp_tablet_tool_v2 = struct {
     };
 
     /// tool description events sequence complete
-    pub const Done = struct {};
+    pub const Done = struct {
+    };
 
     /// tool removed
-    pub const Removed = struct {};
+    pub const Removed = struct {
+    };
 
     /// proximity in event
     pub const ProximityIn = struct {
@@ -4033,7 +4069,8 @@ pub const zwp_tablet_tool_v2 = struct {
     };
 
     /// proximity out event
-    pub const ProximityOut = struct {};
+    pub const ProximityOut = struct {
+    };
 
     /// tablet tool is making contact
     pub const Down = struct {
@@ -4041,7 +4078,8 @@ pub const zwp_tablet_tool_v2 = struct {
     };
 
     /// tablet tool is no longer making contact
-    pub const Up = struct {};
+    pub const Up = struct {
+    };
 
     /// motion event
     pub const Motion = struct {
@@ -4098,8 +4136,8 @@ pub const zwp_tablet_tool_v2 = struct {
     _ = conn;
     var reader: wire.Reader = .{ .payload = payload };
     switch (opcode) {
-      0 => return .{ .type = .{
-        .tool_type = @enumFromInt(try reader.uint()),
+      0 => return .{ .@"type" = .{
+        .tool_type = @fromBackingInt(try reader.uint()),
       } },
       1 => return .{ .hardware_serial = .{
         .hardware_serial_hi = try reader.uint(),
@@ -4110,23 +4148,27 @@ pub const zwp_tablet_tool_v2 = struct {
         .hardware_id_lo = try reader.uint(),
       } },
       3 => return .{ .capability = .{
-        .capability = @enumFromInt(try reader.uint()),
+        .capability = @fromBackingInt(try reader.uint()),
       } },
-      4 => return .{ .done = .{} },
-      5 => return .{ .removed = .{} },
+      4 => return .{ .done = .{
+      } },
+      5 => return .{ .removed = .{
+      } },
       6 => return .{ .proximity_in = .{
-        .serial  = try reader.uint(),
-        .tablet  = @enumFromInt(try reader.uint()),
-        .surface = @enumFromInt(try reader.uint()),
+        .serial = try reader.uint(),
+        .tablet = @fromBackingInt(try reader.uint()),
+        .surface = @fromBackingInt(try reader.uint()),
       } },
-      7 => return .{ .proximity_out = .{} },
+      7 => return .{ .proximity_out = .{
+      } },
       8 => return .{ .down = .{
         .serial = try reader.uint(),
       } },
-      9 => return .{ .up = .{} },
+      9 => return .{ .up = .{
+      } },
       10 => return .{ .motion = .{
-        .x = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
-        .y = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
+        .x = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
+        .y = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
       } },
       11 => return .{ .pressure = .{
         .pressure = try reader.uint(),
@@ -4135,23 +4177,23 @@ pub const zwp_tablet_tool_v2 = struct {
         .distance = try reader.uint(),
       } },
       13 => return .{ .tilt = .{
-        .tilt_x = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
-        .tilt_y = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
+        .tilt_x = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
+        .tilt_y = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
       } },
       14 => return .{ .rotation = .{
-        .degrees = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
+        .degrees = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
       } },
       15 => return .{ .slider = .{
         .position = @bitCast(try reader.uint()),
       } },
       16 => return .{ .wheel = .{
-        .degrees = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
-        .clicks  = @bitCast(try reader.uint()),
+        .degrees = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
+        .clicks = @bitCast(try reader.uint()),
       } },
       17 => return .{ .button = .{
         .serial = try reader.uint(),
         .button = try reader.uint(),
-        .state  = @enumFromInt(try reader.uint()),
+        .state = @fromBackingInt(try reader.uint()),
       } },
       18 => return .{ .frame = .{
         .time = try reader.uint(),
@@ -4163,10 +4205,10 @@ pub const zwp_tablet_tool_v2 = struct {
 
 /// graphics tablet device
 pub const zwp_tablet_v2 = struct {
-  pub const NAME = "zwp_tablet_v2";
-  pub const VERSION = 2;
+  pub const NAME                 = "zwp_tablet_v2";
+  pub const VERSION              = 2;
   pub const INTERFACE: Interface = .zwp_tablet_v2;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Bustype = enum(u32) {
     /// USB
@@ -4185,16 +4227,16 @@ pub const zwp_tablet_v2 = struct {
   /// destroy the tablet object
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   pub const EventOpcode = enum(u16) {
-    name    = 0,
-    id      = 1,
-    path    = 2,
-    done    = 3,
+    name = 0,
+    id = 1,
+    path = 2,
+    done = 3,
     removed = 4,
     bustype = 5,
   };
@@ -4224,10 +4266,12 @@ pub const zwp_tablet_v2 = struct {
     };
 
     /// tablet description events sequence complete
-    pub const Done = struct {};
+    pub const Done = struct {
+    };
 
     /// tablet removed event
-    pub const Removed = struct {};
+    pub const Removed = struct {
+    };
 
     /// tablet device bus type
     pub const Bustype = struct {
@@ -4249,10 +4293,12 @@ pub const zwp_tablet_v2 = struct {
       2 => return .{ .path = .{
         .path = try reader.string(),
       } },
-      3 => return .{ .done = .{} },
-      4 => return .{ .removed = .{} },
+      3 => return .{ .done = .{
+      } },
+      4 => return .{ .removed = .{
+      } },
       5 => return .{ .bustype = .{
-        .bustype = @enumFromInt(try reader.uint()),
+        .bustype = @fromBackingInt(try reader.uint()),
       } },
       else => return error.InvalidMessage,
     }
@@ -4261,10 +4307,10 @@ pub const zwp_tablet_v2 = struct {
 
 /// pad ring
 pub const zwp_tablet_pad_ring_v2 = struct {
-  pub const NAME = "zwp_tablet_pad_ring_v2";
-  pub const VERSION = 2;
+  pub const NAME                 = "zwp_tablet_pad_ring_v2";
+  pub const VERSION              = 2;
   pub const INTERFACE: Interface = .zwp_tablet_pad_ring_v2;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Source = enum(u32) {
     /// finger
@@ -4280,7 +4326,7 @@ pub const zwp_tablet_pad_ring_v2 = struct {
     serial: u32,
   ) wire.Error!void {
     const message_size  = 12 + wire.string_size(description);
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.put_string(description);
     conn.put_uint(serial);
     conn.message_end(message_start);
@@ -4289,16 +4335,16 @@ pub const zwp_tablet_pad_ring_v2 = struct {
   /// destroy the ring object
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   pub const EventOpcode = enum(u16) {
     source = 0,
-    angle  = 1,
-    stop   = 2,
-    frame  = 3,
+    angle = 1,
+    stop = 2,
+    frame = 3,
   };
 
   pub const Event = union(EventOpcode) {
@@ -4318,7 +4364,8 @@ pub const zwp_tablet_pad_ring_v2 = struct {
     };
 
     /// interaction stopped
-    pub const Stop = struct {};
+    pub const Stop = struct {
+    };
 
     /// end of a ring event sequence
     pub const Frame = struct {
@@ -4331,12 +4378,13 @@ pub const zwp_tablet_pad_ring_v2 = struct {
     var reader: wire.Reader = .{ .payload = payload };
     switch (opcode) {
       0 => return .{ .source = .{
-        .source = @enumFromInt(try reader.uint()),
+        .source = @fromBackingInt(try reader.uint()),
       } },
       1 => return .{ .angle = .{
-        .degrees = @enumFromInt(@as(i32, @bitCast(try reader.uint()))),
+        .degrees = @fromBackingInt(@as(i32, @bitCast(try reader.uint()))),
       } },
-      2 => return .{ .stop = .{} },
+      2 => return .{ .stop = .{
+      } },
       3 => return .{ .frame = .{
         .time = try reader.uint(),
       } },
@@ -4347,10 +4395,10 @@ pub const zwp_tablet_pad_ring_v2 = struct {
 
 /// pad strip
 pub const zwp_tablet_pad_strip_v2 = struct {
-  pub const NAME = "zwp_tablet_pad_strip_v2";
-  pub const VERSION = 2;
+  pub const NAME                 = "zwp_tablet_pad_strip_v2";
+  pub const VERSION              = 2;
   pub const INTERFACE: Interface = .zwp_tablet_pad_strip_v2;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Source = enum(u32) {
     /// finger
@@ -4366,7 +4414,7 @@ pub const zwp_tablet_pad_strip_v2 = struct {
     serial: u32,
   ) wire.Error!void {
     const message_size  = 12 + wire.string_size(description);
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.put_string(description);
     conn.put_uint(serial);
     conn.message_end(message_start);
@@ -4375,16 +4423,16 @@ pub const zwp_tablet_pad_strip_v2 = struct {
   /// destroy the strip object
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   pub const EventOpcode = enum(u16) {
-    source   = 0,
+    source = 0,
     position = 1,
-    stop     = 2,
-    frame    = 3,
+    stop = 2,
+    frame = 3,
   };
 
   pub const Event = union(EventOpcode) {
@@ -4404,7 +4452,8 @@ pub const zwp_tablet_pad_strip_v2 = struct {
     };
 
     /// interaction stopped
-    pub const Stop = struct {};
+    pub const Stop = struct {
+    };
 
     /// end of a strip event sequence
     pub const Frame = struct {
@@ -4417,12 +4466,13 @@ pub const zwp_tablet_pad_strip_v2 = struct {
     var reader: wire.Reader = .{ .payload = payload };
     switch (opcode) {
       0 => return .{ .source = .{
-        .source = @enumFromInt(try reader.uint()),
+        .source = @fromBackingInt(try reader.uint()),
       } },
       1 => return .{ .position = .{
         .position = try reader.uint(),
       } },
-      2 => return .{ .stop = .{} },
+      2 => return .{ .stop = .{
+      } },
       3 => return .{ .frame = .{
         .time = try reader.uint(),
       } },
@@ -4433,27 +4483,27 @@ pub const zwp_tablet_pad_strip_v2 = struct {
 
 /// a set of buttons, rings and strips
 pub const zwp_tablet_pad_group_v2 = struct {
-  pub const NAME = "zwp_tablet_pad_group_v2";
-  pub const VERSION = 2;
+  pub const NAME                 = "zwp_tablet_pad_group_v2";
+  pub const VERSION              = 2;
   pub const INTERFACE: Interface = .zwp_tablet_pad_group_v2;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   /// destroy the pad object
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   pub const EventOpcode = enum(u16) {
-    buttons     = 0,
-    ring        = 1,
-    strip       = 2,
-    modes       = 3,
-    done        = 4,
+    buttons = 0,
+    ring = 1,
+    strip = 2,
+    modes = 3,
+    done = 4,
     mode_switch = 5,
-    dial        = 6,
+    dial = 6,
   };
 
   pub const Event = union(EventOpcode) {
@@ -4486,7 +4536,8 @@ pub const zwp_tablet_pad_group_v2 = struct {
     };
 
     /// tablet group description events sequence complete
-    pub const Done = struct {};
+    pub const Done = struct {
+    };
 
     /// mode switch event
     pub const ModeSwitch = struct {
@@ -4516,11 +4567,12 @@ pub const zwp_tablet_pad_group_v2 = struct {
       3 => return .{ .modes = .{
         .modes = try reader.uint(),
       } },
-      4 => return .{ .done = .{} },
+      4 => return .{ .done = .{
+      } },
       5 => return .{ .mode_switch = .{
-        .time   = try reader.uint(),
+        .time = try reader.uint(),
         .serial = try reader.uint(),
-        .mode   = try reader.uint(),
+        .mode = try reader.uint(),
       } },
       6 => return .{ .dial = .{
         .dial = try object_new_server(conn, try reader.uint(), zwp_tablet_pad_dial_v2),
@@ -4532,10 +4584,10 @@ pub const zwp_tablet_pad_group_v2 = struct {
 
 /// a set of buttons, rings, strips and dials
 pub const zwp_tablet_pad_v2 = struct {
-  pub const NAME = "zwp_tablet_pad_v2";
-  pub const VERSION = 2;
+  pub const NAME                 = "zwp_tablet_pad_v2";
+  pub const VERSION              = 2;
   pub const INTERFACE: Interface = .zwp_tablet_pad_v2;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const ButtonState = enum(u32) {
     /// the button is not pressed
@@ -4554,7 +4606,7 @@ pub const zwp_tablet_pad_v2 = struct {
     serial: u32,
   ) wire.Error!void {
     const message_size  = 16 + wire.string_size(description);
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.put_uint(button);
     conn.put_string(description);
     conn.put_uint(serial);
@@ -4564,19 +4616,19 @@ pub const zwp_tablet_pad_v2 = struct {
   /// destroy the pad object
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   pub const EventOpcode = enum(u16) {
-    group   = 0,
-    path    = 1,
+    group = 0,
+    path = 1,
     buttons = 2,
-    done    = 3,
-    button  = 4,
-    enter   = 5,
-    leave   = 6,
+    done = 3,
+    button = 4,
+    enter = 5,
+    leave = 6,
     removed = 7,
   };
 
@@ -4606,7 +4658,8 @@ pub const zwp_tablet_pad_v2 = struct {
     };
 
     /// pad description event sequence complete
-    pub const Done = struct {};
+    pub const Done = struct {
+    };
 
     /// physical button state
     pub const Button = struct {
@@ -4629,7 +4682,8 @@ pub const zwp_tablet_pad_v2 = struct {
     };
 
     /// pad removed event
-    pub const Removed = struct {};
+    pub const Removed = struct {
+    };
   };
 
   pub fn event_decode(conn: *wire.Connection, opcode: u16, payload: []const u32) wire.Error!Event {
@@ -4644,22 +4698,24 @@ pub const zwp_tablet_pad_v2 = struct {
       2 => return .{ .buttons = .{
         .buttons = try reader.uint(),
       } },
-      3 => return .{ .done = .{} },
+      3 => return .{ .done = .{
+      } },
       4 => return .{ .button = .{
-        .time   = try reader.uint(),
+        .time = try reader.uint(),
         .button = try reader.uint(),
-        .state  = @enumFromInt(try reader.uint()),
+        .state = @fromBackingInt(try reader.uint()),
       } },
       5 => return .{ .enter = .{
-        .serial  = try reader.uint(),
-        .tablet  = @enumFromInt(try reader.uint()),
-        .surface = @enumFromInt(try reader.uint()),
+        .serial = try reader.uint(),
+        .tablet = @fromBackingInt(try reader.uint()),
+        .surface = @fromBackingInt(try reader.uint()),
       } },
       6 => return .{ .leave = .{
-        .serial  = try reader.uint(),
-        .surface = @enumFromInt(try reader.uint()),
+        .serial = try reader.uint(),
+        .surface = @fromBackingInt(try reader.uint()),
       } },
-      7 => return .{ .removed = .{} },
+      7 => return .{ .removed = .{
+      } },
       else => return error.InvalidMessage,
     }
   }
@@ -4667,10 +4723,10 @@ pub const zwp_tablet_pad_v2 = struct {
 
 /// pad dial
 pub const zwp_tablet_pad_dial_v2 = struct {
-  pub const NAME = "zwp_tablet_pad_dial_v2";
-  pub const VERSION = 2;
+  pub const NAME                 = "zwp_tablet_pad_dial_v2";
+  pub const VERSION              = 2;
   pub const INTERFACE: Interface = .zwp_tablet_pad_dial_v2;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   /// set compositor feedback
   pub fn set_feedback(
@@ -4680,7 +4736,7 @@ pub const zwp_tablet_pad_dial_v2 = struct {
     serial: u32,
   ) wire.Error!void {
     const message_size  = 12 + wire.string_size(description);
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.put_string(description);
     conn.put_uint(serial);
     conn.message_end(message_start);
@@ -4689,9 +4745,9 @@ pub const zwp_tablet_pad_dial_v2 = struct {
   /// destroy the dial object
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   pub const EventOpcode = enum(u16) {
@@ -4733,10 +4789,10 @@ pub const zwp_tablet_pad_dial_v2 = struct {
 
 /// global for providing explicit synchronization
 pub const wp_linux_drm_syncobj_manager_v1 = struct {
-  pub const NAME = "wp_linux_drm_syncobj_manager_v1";
-  pub const VERSION = 1;
+  pub const NAME                 = "wp_linux_drm_syncobj_manager_v1";
+  pub const VERSION              = 1;
   pub const INTERFACE: Interface = .wp_linux_drm_syncobj_manager_v1;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Error = enum(u32) {
     /// the surface already has a synchronization object associated
@@ -4749,9 +4805,9 @@ pub const wp_linux_drm_syncobj_manager_v1 = struct {
   /// destroy explicit synchronization factory object
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   /// extend surface interface for explicit synchronization
@@ -4760,11 +4816,11 @@ pub const wp_linux_drm_syncobj_manager_v1 = struct {
     self: Id,
     surface: wl_surface.Id,
   ) wire.Error!wp_linux_drm_syncobj_surface_v1.Id {
-    const id            = try object_new(conn, wp_linux_drm_syncobj_surface_v1);
+    const id = try object_new(conn, wp_linux_drm_syncobj_surface_v1);
     const message_size  = 16;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
-    conn.put_uint(@intFromEnum(id));
-    conn.put_uint(@intFromEnum(surface));
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
+    conn.put_uint(@backingInt(id));
+    conn.put_uint(@backingInt(surface));
     conn.message_end(message_start);
     return id;
   }
@@ -4775,10 +4831,10 @@ pub const wp_linux_drm_syncobj_manager_v1 = struct {
     self: Id,
     fd: std.os.linux.fd_t,
   ) wire.Error!wp_linux_drm_syncobj_timeline_v1.Id {
-    const id            = try object_new(conn, wp_linux_drm_syncobj_timeline_v1);
+    const id = try object_new(conn, wp_linux_drm_syncobj_timeline_v1);
     const message_size  = 12;
-    const message_start = try conn.message_begin(@intFromEnum(self), 2, message_size, 1);
-    conn.put_uint(@intFromEnum(id));
+    const message_start = try conn.message_begin(@backingInt(self), 2, message_size, 1);
+    conn.put_uint(@backingInt(id));
     conn.put_fd(fd);
     conn.message_end(message_start);
     return id;
@@ -4787,26 +4843,26 @@ pub const wp_linux_drm_syncobj_manager_v1 = struct {
 
 /// synchronization object timeline
 pub const wp_linux_drm_syncobj_timeline_v1 = struct {
-  pub const NAME = "wp_linux_drm_syncobj_timeline_v1";
-  pub const VERSION = 1;
+  pub const NAME                 = "wp_linux_drm_syncobj_timeline_v1";
+  pub const VERSION              = 1;
   pub const INTERFACE: Interface = .wp_linux_drm_syncobj_timeline_v1;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   /// destroy the timeline
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 };
 
 /// per-surface explicit synchronization
 pub const wp_linux_drm_syncobj_surface_v1 = struct {
-  pub const NAME = "wp_linux_drm_syncobj_surface_v1";
-  pub const VERSION = 1;
+  pub const NAME                 = "wp_linux_drm_syncobj_surface_v1";
+  pub const VERSION              = 1;
   pub const INTERFACE: Interface = .wp_linux_drm_syncobj_surface_v1;
-  pub const Id = enum(u32) { none = 0, _ };
+  pub const Id                   = enum(u32) { none = 0, _ };
 
   pub const Error = enum(u32) {
     /// the associated wl_surface was destroyed
@@ -4827,9 +4883,9 @@ pub const wp_linux_drm_syncobj_surface_v1 = struct {
   /// destroy the surface synchronization object
   pub fn destroy(conn: *wire.Connection, self: Id) wire.Error!void {
     const message_size  = 8;
-    const message_start = try conn.message_begin(@intFromEnum(self), 0, message_size, 0);
+    const message_start = try conn.message_begin(@backingInt(self), 0, message_size, 0);
     conn.message_end(message_start);
-    conn.object_destroy(@intFromEnum(self));
+    conn.object_destroy(@backingInt(self));
   }
 
   /// set the acquire timeline point
@@ -4841,8 +4897,8 @@ pub const wp_linux_drm_syncobj_surface_v1 = struct {
     point_lo: u32,
   ) wire.Error!void {
     const message_size  = 20;
-    const message_start = try conn.message_begin(@intFromEnum(self), 1, message_size, 0);
-    conn.put_uint(@intFromEnum(timeline));
+    const message_start = try conn.message_begin(@backingInt(self), 1, message_size, 0);
+    conn.put_uint(@backingInt(timeline));
     conn.put_uint(point_hi);
     conn.put_uint(point_lo);
     conn.message_end(message_start);
@@ -4857,8 +4913,8 @@ pub const wp_linux_drm_syncobj_surface_v1 = struct {
     point_lo: u32,
   ) wire.Error!void {
     const message_size  = 20;
-    const message_start = try conn.message_begin(@intFromEnum(self), 2, message_size, 0);
-    conn.put_uint(@intFromEnum(timeline));
+    const message_start = try conn.message_begin(@backingInt(self), 2, message_size, 0);
+    conn.put_uint(@backingInt(timeline));
     conn.put_uint(point_hi);
     conn.put_uint(point_lo);
     conn.message_end(message_start);
@@ -4909,7 +4965,7 @@ pub const Message = struct {
 pub fn event_next(conn: *wire.Connection) wire.Error!?Message {
   for (0..wire.RECV_MESSAGES_MAX) |_| {
     const message              = try conn.message_next() orelse return null;
-    const interface: Interface = @enumFromInt(conn.object_interface(message.id));
+    const interface: Interface = @fromBackingInt(conn.object_interface(message.id));
     switch (interface) {
       .wl_display => {
         const event = try wl_display.event_decode(conn, message.opcode, message.payload);

@@ -31,11 +31,23 @@ pub fn build(b: *std.Build) void {
   });
   const gen_wayland_run = b.addRunArtifact(gen_wayland);
   gen_wayland_run.setCwd(b.path("."));
+  gen_wayland_run.addArgs(&.{
+    "--output",
+    "src/wayland.zig",
+    // The rest are inputs.
+    "thirdparty/wayland.xml",
+    "thirdparty/xdg-shell.xml",
+    "thirdparty/viewporter.xml",
+    "thirdparty/presentation-time.xml",
+    "thirdparty/linux-dmabuf-v1.xml",
+    "thirdparty/tablet-v2.xml",
+    "thirdparty/linux-drm-syncobj-v1.xml",
+  });
   const gen_wayland_step = b.step("gen_wayland", "Generate src/wayland.zig from thirdparty/*.xml");
   gen_wayland_step.dependOn(&gen_wayland_run.step);
 
   const test_step = b.step("test", "Run unit tests");
-  for ([_][]const u8{ "src/wayland.zig", "src/gen_wayland.zig" }) |path| {
+  for ([_][]const u8{ "src/wayland_test.zig", "src/gen_wayland.zig", "src/args_parser.zig" }) |path| {
     const tests = b.addTest(.{
       .root_module = b.createModule(.{
         .root_source_file = b.path(path),
