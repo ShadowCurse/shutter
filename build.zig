@@ -29,6 +29,8 @@ pub fn build(b: *std.Build) void {
       .optimize = optimize,
     }),
   });
+  b.installArtifact(gen_wayland);
+
   const gen_wayland_run = b.addRunArtifact(gen_wayland);
   gen_wayland_run.setCwd(b.path("."));
   gen_wayland_run.addArgs(&.{
@@ -45,6 +47,15 @@ pub fn build(b: *std.Build) void {
   });
   const gen_wayland_step = b.step("gen_wayland", "Generate src/wayland.zig from thirdparty/*.xml");
   gen_wayland_step.dependOn(&gen_wayland_run.step);
+
+  // Usage:
+  // const shutter  = b.dependency("shutter", .{ .target = target, .optimize = optimize });
+  // const gen_wayland_run = b.addRunArtifact(shutter.artifact("gen_wayland"));
+  // gen_wayland_run.setCwd(b.path("."));
+  // gen_wayland_run.addArgs(&.{
+  //   ...
+  // });
+  _ = b.addModule("shutter", .{});
 
   const test_step = b.step("test", "Run unit tests");
   for ([_][]const u8{ "src/wayland_test.zig", "src/gen_wayland.zig", "src/args_parser.zig" }) |path| {
