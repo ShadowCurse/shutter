@@ -73,7 +73,7 @@ pub fn main(init: std.process.Init.Minimal) !void {
 
   const epoll: Epoll = try .init(conn.socket_fd);
 
-  const display: wayland.wl_display.Id = @enumFromInt(wire.DISPLAY_ID);
+  const display: wayland.wl_display.Id = @fromBackingInt(@intCast(wire.DISPLAY_ID));
   const registry                       = try wayland.wl_display.get_registry(&conn, display);
   const sync                           = try wayland.wl_display.sync(&conn, display);
   try conn.flush();
@@ -103,7 +103,7 @@ pub fn main(init: std.process.Init.Minimal) !void {
           },
           .global_remove => {},
         },
-        .wl_callback => if (message.id == @intFromEnum(sync)) {
+        .wl_callback => if (message.id == @backingInt(sync)) {
           synced = true;
         },
         else => try event_log(message),

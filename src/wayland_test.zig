@@ -21,8 +21,8 @@ const wl_compositor     = wayland.wl_compositor;
 // Forces analysis of every declaration, including all generated interfaces.
 test "all declarations compile" {
   std.testing.refAllDecls(wayland);
-  inline for (@typeInfo(wayland).@"struct".decls) |decl| {
-    const value = @field(wayland, decl.name);
+  inline for (@typeInfo(wayland).@"struct".decl_names) |decl_name| {
+    const value = @field(wayland, decl_name);
     if (@TypeOf(value) == type) {
       if (@typeInfo(value) == .@"struct") std.testing.refAllDecls(value);
     }

@@ -45,7 +45,7 @@ pub fn recvmsg(fd: std.os.linux.fd_t, msg: *std.os.linux.msghdr, flags: u32) !us
   }
 }
 
-pub fn epoll_create1(flags: usize) !std.os.linux.fd_t {
+pub fn epoll_create1(flags: u32) !std.os.linux.fd_t {
   const r = std.os.linux.epoll_create1(flags);
   switch (std.os.linux.errno(r)) {
     .SUCCESS => return @intCast(r),
